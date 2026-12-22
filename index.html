@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Progress | Workout</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1 id="ttl">Workout</h1>
+<nav><a href="index.html" class="on">Progress</a><a href="plan.html">My Plan</a><a href="calisthenics.html">Calisthenics</a><a href="weights.html">Weights</a><a href="martial-arts.html">Martial Arts</a><a href="cardio.html">Cardio</a><a href="exercise-progress.html">Exercise Progress</a><a href="settings.html">settings</a></nav>
+<p id="msg">Loading your data…</p>
+<main id="home">
+<section id="year"><h2>6-Month Progress</h2>
+<div class="stats"><div><b id="full"></b>Completed Days</div><div><b id="act"></b>Active Days</div><div><b id="streak"></b>Day Streak</div></div>
+<p><button class="x" id="prev">Previous</button> <span id="yl"></span> <button class="x" id="next">Next</button></p><div class="scroll"><div id="map"></div></div>
+<div class="key" id="key"></div></section>
+<section id="list"><h2>Exercises</h2><div id="week"></div></section>
+<section id="today"><h2>Today</h2><div id="date"></div><div id="bar"><div></div></div><ul id="checks"></ul></section>
+<section id="now"><h2>Current Exercise</h2><p class="big" id="cur"></p><p id="sets"></p><div id="entry"></div><p id="need" class="hint" aria-live="polite"></p><button id="done">Finish Set</button></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,345 @@
+const ghosts={};
+const $=id=>document.getElementById(id)||ghosts[id]||(ghosts[id]=(()=>{const e=document.createElement(/^day(I|M|C|Sel)?$/.test(id)?'select':'div');if(id==='bar')e.appendChild(document.createElement('div'));return e})());
+document.body.insertAdjacentHTML('beforeend',`<div id="dayBox" hidden><section style="direction:ltr" role="dialog" aria-modal="true" aria-labelledby="dayT">
+<h2 id="dayT"></h2><ul id="dayList"></ul>
+<select id="daySel" aria-label="Add an exercise"></select>
+<button id="dayCustom" type="button">+ Add Custom Exercise</button> <button id="dayClose" type="button" class="x">Close</button>
+</section></div>
+<div id="sys" hidden><div class="win" role="dialog" aria-modal="true" aria-labelledby="sysT">
+<h2 id="sysT">! SYSTEM</h2><p id="sysQ"></p>
+<label id="nameRow">Exercise <input id="customName" maxlength="70"></label>
+<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
+<label>Type <select id="customUnit"><option value="reps">Reps</option><option value="time">Time</option></select></label>
+<label id="wRow">Uses weight <input id="customW" type="checkbox"></label>
+<p id="customMsg" class="hint" aria-live="polite"></p>
+<button id="ok" type="button">Accept</button><button id="no" type="button" class="x">Cancel</button>
+</div></div>`);
+// r = نسبة اللي خلص: ١ أخضر كامل، وكل ما تقل يقرب من الأسود
+const shade=r=>'rgb('+[[6,46],[22,164],[11,79]].map(([a,b])=>Math.round(a+(b-a)*r)).join(',')+')';
+const ratio=r=>r&&r.total?Math.min(1,r.done.length/r.total):0;
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+let S={ex:[],log:{}},ref=null,ready=false;
+const level=r=>r&&r.total&&r.done.length?Math.min(9,Math.ceil(r.done.length/r.total*9)):0;
+const el=(t,p,txt)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;p.appendChild(e);return e};
+const N=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORD=[6,0,1,2,3,4,5];
+let back=0;
+const training=d=>!S.days||S.days.includes(d);
+const forDay=d=>training(d)?S.ex.filter(x=>x.d==null||x.d===d):[];
+const todays=()=>forDay(new Date().getDay());
+function rec(){return S.log[key(new Date())]||{done:[],total:todays().length}}
+function commit(done,data=rec().data||{}){
+  const ids=todays().map(e=>e.id),k=key(new Date());
+  if(ids.length)S.log[k]={done:done.filter(i=>ids.includes(i)),total:ids.length,data};else delete S.log[k];
+  save();render();
+}
+function change(){commit(rec().done)}
+let chain=Promise.resolve();
+function save(){
+  const copy=JSON.parse(JSON.stringify(S));
+  if(ref)chain=chain.then(()=>ref.set(copy)).then(()=>$('msg').textContent='').catch(()=>$('msg').textContent='Could not save. Check your connection and try again.');
+  else try{localStorage.setItem('tamreen',JSON.stringify(copy))}catch(e){$('msg').textContent='Browser storage is unavailable.'}
+}
+function render(){
+  const r=rec(),now=new Date(),list=todays(),rest=!training(now.getDay());
+  $('ttl').textContent=S.name||'Workout';
+  $('date').textContent=now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+((S.titles||{})[now.getDay()]?' : '+S.titles[now.getDay()]:'');
+  $('checks').textContent='';
+  list.forEach(x=>{
+    const l=el('label',el('li',$('checks'))),c=el('input',l);c.type='checkbox';c.checked=r.done.includes(x.id);c.disabled=!ready;el('span',l,x.n);
+    c.onchange=()=>{
+      if(c.checked){c.checked=false;sel=x.id;render();$('now').scrollIntoView({block:'nearest'});return}
+      const data={...r.data};delete data[x.id];commit(r.done.filter(i=>i!==x.id),data);
+    };
+  });
+  if(!list.length)el('li',$('checks'),rest?'Rest Day':'Add exercises from the Calisthenics page.');
+  const open=list.filter(x=>!r.done.includes(x.id)),next=open.find(x=>x.id===sel)||open[0];
+  $('cur').textContent=next?next.n:list.length?'You completed today’s workout':rest?'Rest Day':'No exercises added yet';
+  $('sets').textContent=next?next.s:'';
+  $('done').hidden=!next;$('done').disabled=!ready;entry(next);
+  $('done').onclick=()=>finish(next);
+  const f=$('bar').firstChild;
+  f.style.width=(list.length?r.done.length/list.length*100:0)+'%';f.style.background=level(r)?shade(ratio(r)):'none';
+  const half=now.getFullYear()*2+(now.getMonth()>5?1:0)-back,y=Math.floor(half/2),m0=half%2*6;
+  const a=new Date(y,m0,1,12),b=new Date(y,m0+6,1),m=$('map');m.textContent='';
+  $('yl').textContent=(m0?'Jul – Dec ':'Jan – Jun ')+y;
+  $('next').disabled=!back;
+  const days=[0,1,2,3,4,5,6].filter(training);m.style.gridTemplateRows='repeat('+(days.length||1)+',12px)';
+  for(let i=days.filter(d=>d<a.getDay()).length;i>0;i--)el('i',m).style.visibility='hidden';
+  let act=0,full=0;
+  for(let d=new Date(a);d<b;d.setDate(d.getDate()+1)){
+    const k=key(d),g=S.log[k],v=level(g),c=training(d.getDay())?el('i',m):document.createElement('i');
+    c.title=k+(g?' · '+g.done.length+' of '+g.total:'');
+    if(v){c.style.background=shade(ratio(g));act++}if(v===9)full++;if(k===key(now))c.className='t';
+  }
+  $('act').textContent=act;$('full').textContent=full;
+  let n=0,d=new Date();d.setHours(12);
+  if(!level(S.log[key(d)]))d.setDate(d.getDate()-1);
+  for(let i=0;i<1000;i++,d.setDate(d.getDate()-1)){
+    if(level(S.log[key(d)]))n++;else if(training(d.getDay()))break;
+  }
+  $('streak').textContent=n;
+  plan();cali();progress();dayPanel();
+}
+const LIB={
+'Weighted Calisthenics':['Weighted Pull-Up','Weighted Chin-Up','Weighted Dips','Weighted Push-Up','Weighted Muscle-Up','Weighted Australian Row','Weighted Pike Push-Up','Weighted Squat','Weighted Pistol Squat','Weighted Bulgarian Split Squat','Weighted Lunge','Weighted Step-Up','Weighted Hanging Leg Raise',['Weighted Plank','seconds'],['Weighted L-Sit','seconds'],['Weighted Dead Hang','seconds']].map(x=>Array.isArray(x)?x:[x,'reps']),
+'Push Strength':[['Push-Up','3 sets × 8–15 reps'],['Wide Push-Up','3 sets × 8–12 reps'],['Close-Grip Push-Up','3 sets × 8–12 reps'],['Diamond Push-Up','3 sets × 6–10 reps'],['Incline Push-Up','3 sets × 10–15 reps'],['Decline Push-Up','3 sets × 6–12 reps'],['Archer Push-Up','3 sets × 4–8 each side'],['Pseudo Planche Push-Up','3 sets × 5–8 reps'],['Pike Push-Up','3 sets × 6–10 reps'],['Handstand Push-Up','3 sets × 3–6 reps'],['Dips','3 sets × 6–12 reps'],['Bench Dips','3 sets × 8–12 reps'],['Korean Dips','3 sets × 5–8 reps'],['Tiger Bend Push-Up','3 sets × 4–8 reps'],['Hindu Push-Up','3 sets × 8–12 reps']],
+'Pull Strength':[['Pull-Up','3 sets × 4–8 reps'],['Chin-Up','3 sets × 5–8 reps'],['Wide-Grip Pull-Up','3 sets × 4–8 reps'],['Close-Grip Pull-Up','3 sets × 5–8 reps'],['Neutral-Grip Pull-Up','3 sets × 5–8 reps'],['Archer Pull-Up','3 sets × 3–5 each side'],['Commando Pull-Up','3 sets × 4–6 reps'],['Australian Pull-Up','3 sets × 8–12 reps'],['Inverted Row','3 sets × 8–12 reps'],['Bodyweight Row','3 sets × 8–12 reps'],['Scapular Pull-Up','3 sets × 10–15 reps'],['Negative Pull-Up','3 sets × 3–5 reps'],['Towel Pull-Up','3 sets × 3–6 reps'],['Dead Hang','3 sets × 20–40 seconds']],
+'Lower Body':[['Squat','3 sets × 12–20 reps'],['Jump Squat','3 sets × 8–12 reps'],['Pistol Squat','3 sets × 3–6 each leg'],['Assisted Pistol Squat','3 sets × 5–8 each leg'],['Bulgarian Split Squat','3 sets × 8–12 each leg'],['Reverse Lunge','3 sets × 10 each leg'],['Walking Lunge','3 sets × 10 each leg'],['Step-Up','3 sets × 10 each leg'],['Shrimp Squat','3 sets × 4–8 each leg'],['Glute Bridge','3 sets × 12–20 reps'],['Single-Leg Glute Bridge','3 sets × 8–12 each leg'],['Hip Thrust','3 sets × 12–15 reps'],['Calf Raises','3 sets × 15–25 reps'],['Single-Leg Calf Raise','3 sets × 12–15 each leg'],['Wall Sit','3 sets × 30–60 seconds']],
+'Core & Static Holds':[['Plank','3 sets × 30–60 seconds'],['Side Plank','3 sets × 20–45 seconds each side'],['Hollow Body Hold','3 sets × 20–40 seconds'],['Arch Hold','3 sets × 20–40 seconds'],['L-Sit','4 sets × 10–20 seconds'],['Tuck L-Sit','3 sets × 10–20 seconds'],['V-Sit Hold','3 sets × 8–15 seconds'],['Handstand Hold','4 sets × 15–30 seconds'],['Wall Handstand Hold','3 sets × 20–40 seconds'],['Frog Stand','3 sets × 10–20 seconds'],['Tuck Planche Hold','4 sets × 5–12 seconds'],['Planche Lean','3 sets × 15–25 seconds'],['Front Lever Tuck Hold','4 sets × 5–12 seconds'],['Back Lever Tuck Hold','3 sets × 5–12 seconds'],['Hanging Knee Raise','3 sets × 8–12 reps'],['Hanging Leg Raise','3 sets × 6–10 reps'],['Toes-to-Bar','3 sets × 5–10 reps'],['Reverse Crunch','3 sets × 12–15 reps'],['Mountain Climbers','3 sets × 30 total reps']],
+'Explosive Push':[['Clapping Push-Up','4 sets × 4–6 reps'],['Explosive Push-Up','4 sets × 5–8 reps'],['Superman Push-Up','3 sets × 3–5 reps'],['Plyometric Push-Up','4 sets × 4–6 reps'],['Archer Explosive Push-Up','3 sets × 3–5 each side'],['Explosive Dips','3 sets × 4–6 reps']],
+'Explosive Pull':[['Explosive Pull-Up','4 sets × 3–5 reps'],['Chest-to-Bar Pull-Up','4 sets × 3–6 reps'],['High Pull-Up','4 sets × 3–5 reps'],['Muscle-Up','4 sets × 1–3 reps']],
+'Explosive Lower Body':[['Broad Jump','4 sets × 4–6 reps'],['Box Jump','4 sets × 4–6 reps'],['Tuck Jump','3 sets × 6–8 reps'],['Jump Lunge','3 sets × 6–8 each leg'],['Skater Jump','3 sets × 8 each side'],['Pogo Jumps','3 sets × 15–20 reps'],['Single-Leg Broad Jump','3 sets × 3–5 each leg']],
+'Skills & Progressions':[['Crow Pose','3 sets × 15–30 seconds'],['Wall Walk','3 sets × 3–5 reps'],['Handstand Shoulder Tap','3 sets × 4–8 each side'],['Advanced Tuck Planche','4 sets × 5–10 seconds'],['Advanced Tuck Front Lever','4 sets × 5–10 seconds'],['Skin the Cat','3 sets × 3–5 reps'],['Human Flag Progression','3 sets × 5–10 seconds each side']]};
+function cali(){fill(LIB,'day','lib');fill(IRON,'dayI','libI');fill(MARTIAL,'dayM','libM');fill(CARDIO,'dayC','libC')}
+function fill(LIB,sid,box){
+  const sel=$(sid),old=sel.value;sel.textContent='';
+  ORD.filter(training).forEach(d=>el('option',sel,N[d]).value=d);
+  if([...sel.options].some(o=>o.value===old))sel.value=old;
+  const d=sel.value===''?null:+sel.value;
+  $(box).textContent='';
+  for(const g in LIB){
+    const sec=el('section',$(box));el('h2',sec,g);const u=el('ul',sec);
+    LIB[g].forEach(([n,s])=>{
+      const li=el('li',u);el('span',li,n);
+      const has=d!==null&&forDay(d).some(x=>x.n===n),b=el('button',li,has?'Added':'Add');
+      b.disabled=!ready||d===null||has;
+      b.onclick=()=>ask(n,s,d);
+    });
+  }
+}
+$('day').onchange=$('dayI').onchange=$('dayM').onchange=$('dayC').onchange=cali;
+for(const k of ['M','C'])$('add'+k).onclick=()=>{if(ready)ask('',k==='M'?'seconds':'',$('day'+k).value===''?null:+$('day'+k).value,false,null,k==='M')};
+const IRON={
+Chest:'Barbell Bench Press,Incline Barbell Press,Decline Barbell Press,Dumbbell Bench Press,Incline Dumbbell Press,Dumbbell Fly,Cable Crossover,Pec Deck,Machine Chest Press,Smith Machine Press,Dumbbell Pullover',
+Back:'Deadlift,Barbell Row,Dumbbell Row,T-Bar Row,Seated Cable Row,Lat Pulldown,Close-Grip Pulldown,Straight-Arm Pulldown,Machine Row,Rack Pull,Back Extension',
+Shoulders:'Overhead Barbell Press,Dumbbell Shoulder Press,Arnold Press,Machine Shoulder Press,Lateral Raise,Cable Lateral Raise,Front Raise,Rear Delt Fly,Face Pull,Upright Row,Barbell Shrug,Dumbbell Shrug',
+Biceps:'Barbell Curl,EZ-Bar Curl,Dumbbell Curl,Hammer Curl,Incline Curl,Preacher Curl,Concentration Curl,Cable Curl,Machine Curl',
+Triceps:'Close-Grip Bench Press,Skull Crusher,Triceps Pushdown,Rope Pushdown,Overhead Triceps Extension,Dumbbell Kickback,Machine Dip',
+Forearms:'Wrist Curl,Reverse Wrist Curl,Reverse Curl,Farmer Carry',
+Legs:'Back Squat,Front Squat,Hack Squat,Leg Press,Goblet Squat,Smith Machine Squat,Leg Extension,Dumbbell Lunge,Barbell Split Squat',
+'Hamstrings & Glutes':'Romanian Deadlift,Sumo Deadlift,Lying Leg Curl,Seated Leg Curl,Barbell Hip Thrust,Good Morning,Cable Kickback,Hip Abduction,Hip Adduction',
+Calves:'Standing Calf Raise,Seated Calf Raise,Leg Press Calf Raise',
+Core:'Cable Crunch,Machine Crunch,Weighted Russian Twist,Cable Woodchopper,Weighted Decline Sit-Up',
+'Power & Olympic':'Power Clean,Clean and Jerk,Snatch,Push Press,Kettlebell Swing,Trap Bar Deadlift'};
+for(const g in IRON)IRON[g]=IRON[g].split(',').map(n=>[n,n==='Farmer Carry'?'seconds':'reps']);
+const MARTIAL={
+'Boxing Basics':'Boxing Stance,Footwork,Jab,Cross,Hook,Uppercut,Fast Jab,Fast Hook,Fast Uppercut,Jab-Cross Combo,Slips and Rolls,Shadow Boxing,Boxer Skip',
+'Bag Work':'Heavy Bag Rounds,Bag Jab-Cross,Bag Fast Hooks,Bag Fast Straights,Bag Uppercuts,Bag Power Punches,Bag Low Kicks,Bag Roundhouse Kicks,Bag Knees,Speed Bag,Double-End Bag',
+'Kickboxing & Muay Thai':'Muay Thai Stance,Teep Kick,Low Kick,Roundhouse Kick,Knee Strike,Elbow Strikes,Clinch Work',
+Karate:'Front Kick,Basic Punches,Basic Blocks,Horse Stance,Kata Practice',
+Taekwondo:'Side Kick,Back Kick,Axe Kick,Fast Kicks,Poomsae Practice',
+Judo:'Ukemi Breakfalls,Uchikomi,Grip Fighting,Randori',
+'Brazilian Jiu-Jitsu':'Shrimping,Bridging,Technical Stand-Up,Positional Rolling',
+Wrestling:'Wrestling Stance and Motion,Sprawl,Penetration Step,Hand Fighting',
+MMA:'Ground and Pound,Wall Work,Light Sparring'};
+const CARDIO={
+Running:'Walking:m,Jogging:m,Running:m,Treadmill:m,Sprints:s,Hill Sprints:s,Stair Climbing:m',
+Machines:'Stationary Bike:m,Elliptical:m,Rowing Machine:m,Air Bike:m,Stair Machine:m',
+'Jump Rope':'Basic Jump Rope:m,Alternate Foot Step:m,Running Step:m,High Knee Skips:s,Side Swing:m,Criss-Cross,Double Unders,Triple Unders,Single-Leg Hops,Skier Hops:m,Bell Hops:m,Scissor Jumps:m,Jumping Jack Skips:m,Backward Skipping:m,Heel Taps:m,Toe Taps:m,Twister Jumps:m,Crossover Double Unders',
+HIIT:'Jumping Jacks,Burpees,High Knees:s,Butt Kicks:s,Battle Ropes:s',
+Outdoor:'Cycling:m,Swimming:m,Hiking:m'};
+for(const g in MARTIAL)MARTIAL[g]=MARTIAL[g].split(',').map(n=>[n,/Shadow|Skip|Bag|Kata|Poomsae|Footwork|Sparring|Randori|Rolling/.test(n)?'minutes':'seconds']);
+const TIMED=new Set(Object.values(MARTIAL).flat().map(x=>x[0]));
+for(const L of [CARDIO])for(const g in L)L[g]=L[g].split(',').map(v=>{const [n,u]=v.split(':');return [n,u==='m'?'minutes':u==='s'?'seconds':'reps']});
+const HEAVY=new Set([...Object.values(IRON).flat(),...LIB['Weighted Calisthenics']].map(x=>x[0]));
+const isW=x=>x.w??HEAVY.has(x.n);
+let sel=null,shown='';const draft={};
+const nSets=x=>Number(((x.s||'').match(/(\d+) sets/)||[])[1])||3;
+const unitOf=x=>/seconds|minutes|time/.test(x.s)?'seconds':'reps';
+const fmt=(r,u)=>u==='seconds'?Math.floor(r/60)+':'+String(r%60).padStart(2,'0'):r+' '+u;
+const doneSets=x=>((S.part||{}).day===key(new Date())&&S.part.sets[x.id])||[];
+let cur=null,T=null,audio=null;
+const box=document.createElement('div');$('need').after(box);
+const clock=el('p',box,''),go=el('button',box,'Start Timer'),stop=el('button',box,'Stop'),restL=el('label',box,'Rest (seconds) '),rest=el('input',restL);
+clock.className='big';stop.className='x';rest.type='number';rest.min=0;rest.max=600;rest.style.width='84px';
+try{rest.value=localStorage.getItem('rest')??60}catch(e){rest.value=60}
+rest.onchange=()=>{try{localStorage.setItem('rest',rest.value)}catch(e){}};
+function paint(){
+  const n=T?(T.rest?Math.max(0,Math.ceil((T.end-Date.now())/1000)):Math.floor((Date.now()-T.start)/1000)):0;
+  const timed=!!cur&&unitOf(cur)==='seconds';
+  box.hidden=!cur&&!T;clock.hidden=!T;stop.hidden=!T||!T.rest;
+  go.hidden=!timed;go.textContent=T&&!T.rest?'Stop & Save':'Start Timer';
+  $('done').style.display=timed?'none':'';
+  if(T)clock.textContent=(T.rest?'Rest ':'')+fmt(n,'seconds');
+}
+function beep(){
+  if(!audio)return;const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=880;o.start();o.stop(audio.currentTime+.6);
+}
+function sound(){try{audio||=new AudioContext();audio.resume()}catch(e){}}
+function run(sec,isRest,x){T={start:Date.now(),end:Date.now()+sec*1000,rest:isRest,x};paint()}
+go.onclick=()=>{
+  if(!ready||!cur)return;sound();
+  if(T&&!T.rest){
+    const v=draft[cur.id]||=['',''];v[0]=String(Math.max(1,Math.round((Date.now()-T.start)/1000)));T=null;finish(cur);paint();return;
+  }
+  if(isW(cur)&&!(Number((draft[cur.id]||[])[1])>0)){$('need').textContent='Enter the weight before you start.';return}
+  $('need').textContent='';run(0,false,cur);
+};
+stop.onclick=()=>{T=null;paint()};
+setInterval(()=>{
+  if(!T)return;
+  if(T.rest&&Date.now()>=T.end){T=null;beep()}
+  paint();
+},250);
+function entry(x){
+  cur=x||null;if(T&&!T.rest&&(!x||x.id!==T.x.id))T=null;queueMicrotask(paint);
+  const sig=x?[x.id,nSets(x),isW(x),ready,key(new Date()),JSON.stringify(doneSets(x))].join():'';
+  if(sig===shown)return;shown=sig;$('entry').textContent='';$('need').textContent='';
+  if(!x)return;
+  const u=unitOf(x),past=doneSets(x),v=draft[x.id]||=['',''];
+  const today=key(new Date()),prev=Object.keys(S.log).filter(d=>d<today).sort().reverse()
+    .map(d=>[d,Object.values(S.log[d].data||{}).find(e=>e.n===x.n)]).find(p=>p[1]);
+  if(prev)el('p',$('entry'),'Last time ('+prev[0]+'): '+prev[1].sets.map(s=>fmt(s.r,prev[1].u||'reps')+(prev[1].w?' × '+s.kg+' kg':'')).join(', ')).className='hint';
+  past.forEach((s,i)=>el('p',$('entry'),'✓ Set '+(i+1)+': '+fmt(s.r,u)+(isW(x)?' × '+s.kg+' kg':'')));
+  const l=el('label',$('entry'),'Set '+(past.length+1)+' of '+nSets(x));
+  [['Reps',0],['kg',1]].filter(([,j])=>j?isW(x):u==='reps').forEach(([p,j])=>{
+    const c=el('input',l);c.type='number';c.min=0;c.step='any';c.inputMode='decimal';c.placeholder=p;c.setAttribute('aria-label',p);
+    c.value=v[j];c.disabled=!ready;c.oninput=()=>v[j]=c.value;
+  });
+}
+function finish(x){
+  const w=isW(x),v=draft[x.id]||['',''],ok=s=>Number(s)>0&&Number(s)<=1000;
+  if(!ok(v[0])||(w&&!ok(v[1]))){$('need').textContent='Enter your '+(unitOf(x)==='reps'?'reps':'time')+(w?' and weight':'')+' for this set.';return}
+  const sets=[...doneSets(x),{r:+v[0],kg:w?+v[1]:0}],k=key(new Date());
+  if((S.part||{}).day!==k)S.part={day:k,sets:{}};
+  delete draft[x.id];sel=x.id;T=null;sound();if(Number(rest.value)>0)run(Math.min(600,Number(rest.value)),true,x);
+  if(sets.length<nSets(x)){S.part.sets[x.id]=sets;save();render();return}
+  delete S.part.sets[x.id];sel=null;
+  const r=rec();commit([...r.done,x.id],{...r.data,[x.id]:{n:x.n,w,u:unitOf(x),sets}});
+}
+function progress(){
+  const box=$('prog'),all=new Map();box.textContent='';
+  Object.keys(S.log).sort().forEach(d=>Object.values(S.log[d].data||{}).forEach(e=>{
+    const u=e.u||'reps',val=s=>e.w?s.kg:s.r;
+    const best=e.sets.reduce((a,b)=>val(b)>val(a)||(val(b)===val(a)&&b.r>a.r)?b:a),id=[e.n,e.w,u].join('|');
+    if(!all.has(id))all.set(id,{n:e.n,w:e.w,u,days:new Map()});
+    const days=all.get(id).days,old=days.get(d);if(!old||val(best)>val(old))days.set(d,best);
+  }));
+  el('h2',el('section',box),'Exercise Progress');
+  if(!all.size)el('p',box.firstChild,'Finish an exercise to see your progress here.');
+  for(const {n,w,u,days} of all.values()){
+    const p=[...days],nums=p.map(x=>w?x[1].kg:x[1].r),sec=el('section',box),unit=w?'kg':u;
+    const show=v=>w||u!=='seconds'?v:fmt(v,u),diff=+(nums.at(-1)-nums[0]).toFixed(2),max=Math.max(...nums),min=Math.min(...nums);
+    el('h2',sec,n);
+    el('p',sec,'Start: '+show(nums[0])+' | Latest: '+show(nums.at(-1))+' | Best: '+show(max)+' | Change: '+(diff>0?'+':'')+diff+' ('+unit+')');
+    if(p.length>1){
+      const q=nums.map((k,i)=>(5+i*290/(nums.length-1))+','+(max===min?45:80-(k-min)/(max-min)*70)).join(' ');
+      sec.insertAdjacentHTML('beforeend','<svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#FFD700" stroke-width="2" points="'+q+'"/></svg>');
+    }
+    const list=el('ul',sec);p.slice(-8).reverse().forEach(([d,s])=>el('li',list,d+': '+(w?s.kg+' kg × ':'')+fmt(s.r,u)));
+  }
+}
+let open_=null;
+const openDay=d=>{open_=d;dayPanel()};
+function dayPanel(){
+  $('dayBox').hidden=open_===null;if(open_===null)return;
+  const d=open_,u=$('dayList'),s=$('daySel');u.textContent=s.textContent='';
+  $('dayT').textContent=N[d];
+  forDay(d).forEach(x=>{
+    const li=el('li',u);el('span',li,x.n+(x.s?' ('+x.s+')':'')+(x.d==null?' - Every day':''));
+    const e=el('button',li,'Edit');e.className='x';e.onclick=()=>ask(x.n,x.s||'',d,isW(x),x);
+    const k=el('button',li,'Delete');k.className='x';k.onclick=()=>{S.ex=S.ex.filter(i=>i.id!==x.id);change()};
+  });
+  if(!u.firstChild)el('li',u,'No exercises for this day yet.');
+  el('option',s,'+ Add an exercise…').value='';
+  for(const [g,items] of [...Object.entries(IRON),...Object.entries(LIB),...Object.entries(MARTIAL),...Object.entries(CARDIO)]){
+    const o=el('optgroup',s);o.label=g;
+    items.forEach(([n,t])=>el('option',o,n).value=JSON.stringify([n,t]));
+  }
+}
+$('daySel').onchange=()=>{const v=$('daySel').value;$('daySel').value='';if(v){const [n,t]=JSON.parse(v);ask(n,t,open_)}};
+$('dayCustom').onclick=()=>ask('','',open_);
+$('dayClose').onclick=()=>{open_=null;dayPanel()};
+let pick=null;
+function ask(name,s,d,w=false,old=null,timeOnly=false){
+  const time=timeOnly||TIMED.has(name)||!!old?.t;
+  if(d===null){$('msg').textContent='Choose a training day first.';return}
+  pick={name,d,w,old,time,side:(s.match(/each (side|leg)/)||[''])[0]};
+  $('sysQ').textContent=name?name+': choose your sets.':'Name your exercise, then choose sets.';
+  $('nameRow').hidden=$('wRow').hidden=!!name;$('customW').checked=w;
+  $('customName').value=$('customSets').value=$('customMsg').textContent='';
+  $('customUnit').value=/seconds|minutes|time/.test(s)?'time':'reps';
+  if(old)$('customSets').value=nSets(old);
+  const reps=$('customUnit').options[0];reps.hidden=reps.disabled=time;
+  if(time&&$('customUnit').value==='reps')$('customUnit').value='time';
+  $('customSets').parentNode.firstChild.textContent=time?'Rounds ':'Sets ';
+    if(time){$('wRow').hidden=true;$('customW').checked=false;$('sysQ').textContent=(name?name+': ':'Name your exercise. ')+'choose your rounds.'}
+  $('sys').hidden=false;$(name?'customSets':'customName').focus();
+}
+const shut=()=>$('sys').hidden=true;
+$('no').onclick=shut;
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('sys').hidden)shut();else{open_=null;dayPanel()}});
+addEventListener('hashchange',()=>{shut();open_=null});
+$('ok').onclick=()=>{
+  const n=pick.name||$('customName').value.trim(),sets=Number($('customSets').value);
+  const good=(v,m)=>Number.isInteger(v)&&v>=1&&v<=m;
+  if(!n||!good(sets,20)){$('customMsg').textContent=!n?'Enter an exercise name.':'Enter sets (1–20).';return}
+  const s=sets+' sets, '+$('customUnit').value+(pick.side?' '+pick.side:'');
+  if(pick.old)S.ex=S.ex.map(x=>x.id===pick.old.id?{...x,s}:x);
+  else{
+    if(S.days&&!S.days.includes(pick.d))S.days=[...S.days,pick.d];
+    S.ex.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,s,d:pick.d,t:pick.time,w:pick.name?HEAVY.has(n):$('customW').checked});
+  }
+  shut();change();
+};
+$('addCustom').onclick=()=>{if(ready)ask('','',$('day').value===''?null:+$('day').value)};
+$('addIron').onclick=()=>{if(ready)ask('','',$('dayI').value===''?null:+$('dayI').value,true)};
+function plan(){
+  $('week').textContent='';
+  const busy=document.activeElement.closest('#cards,#who');
+  if(!busy){$('who').value=S.name||'';$('cards').textContent=''}
+  $('who').disabled=!ready;
+  $('pick').textContent='';
+  ORD.forEach(d=>{
+    const t0=(S.titles||{})[d],b=el('button',$('week'),N[d]+(t0?' : '+t0:'')+(training(d)?'':' (Rest)'));b.className='dayb';b.disabled=!ready;b.onclick=()=>openDay(d);
+    const w=el('ul',$('week'));forDay(d).forEach(x=>el('li',w,x.n+(x.s?' ('+x.s+')':'')));
+  });
+  ORD.forEach(d=>{
+    const l=el('label',$('pick')),c=el('input',l);c.type='checkbox';c.checked=training(d);c.disabled=!ready;el('span',l,' '+N[d]);
+    c.onchange=()=>{const all=ORD.filter(training);S.days=c.checked?[...all,d]:all.filter(i=>i!==d);change()};
+    if(!training(d))return;
+    const t=(S.titles||{})[d]||'';
+    if(busy)return;
+    const h=el('h2',$('cards'),N[d]);h.style.cursor='pointer';h.tabIndex=0;h.onclick=()=>openDay(d);h.onkeydown=e=>{if(e.key==='Enter')openDay(d)};const inp=el('input',$('cards'));inp.value=t;inp.maxLength=30;inp.disabled=!ready;
+    inp.placeholder='Workout name, e.g. Chest & Triceps';inp.style.width='100%';
+    inp.onchange=()=>{S.titles={...S.titles,[d]:inp.value.trim()};save()};
+    const u=el('ul',$('cards'));
+    forDay(d).forEach(x=>{
+      const li=el('li',u);el('span',li,x.n+(x.s?' ('+x.s+')':'')+(x.d==null?' - Every day':''));
+      const k=el('button',li,'Delete');k.className='x';k.disabled=!ready;k.onclick=()=>{S.ex=S.ex.filter(e=>e.id!==x.id);k.blur();change()};
+    });
+  });
+  $('count').textContent='Training days: '+ORD.filter(training).length+' per week';
+}
+$('who').onchange=()=>{S.name=$('who').value.trim();save();$('ttl').textContent=S.name||'Workout'};
+$('prev').onclick=()=>{back++;render()};$('next').onclick=()=>{back--;render()};
+function route(){render()}
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+[.1,.3,.5,.75,1].forEach(r=>el('i',$('key')).style.background=shade(r));
+const take=v=>{S={...v,ex:v.ex.map(x=>({...x})),log:{...v.log}}};
+const start=()=>{ready=true;$('msg').textContent=''};
+function local(){
+  try{const v=localStorage.getItem('tamreen');if(v)take(JSON.parse(v))}catch(e){}
+  start();$('msg').textContent='Your data is saved on this device only.';render();
+}
+(async()=>{
+  route();
+  if(!window.claude||!claude.use)return local();
+  const db=await claude.use('db'),user=await claude.use('user'),id=user&&await user.id();
+  if(!db||!id)return local();
+  const r=db.doc('data/users/'+id+'/state');
+  r.onSnapshot(s=>{
+    if(!s.exists&&s.metadata&&s.metadata.fromCache)return;
+    if(s.exists)take(s.data());
+    ref=r;start();render();
+  },()=>{ready=false;$('msg').textContent='Could not load your data. Refresh the page.';render()});
+})();
+setInterval(()=>{if(ready&&!document.activeElement.matches('input:not([type=checkbox])'))render()},60000);
+
+
+// light / dark
+const mode=document.createElement('button');mode.className='x';mode.id='mode';document.body.prepend(mode);
+function theme(t){document.documentElement.dataset.theme=t;mode.textContent=t==='light'?'🌙 Dark':'☀️ Light';try{localStorage.setItem('theme',t)}catch(e){}}
+let saved='dark';try{saved=localStorage.getItem('theme')||'dark'}catch(e){}
+theme(saved);
+mode.onclick=()=>theme(document.documentElement.dataset.theme==='light'?'dark':'light');

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Settings | Workout</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h1 id="ttl">Workout</h1>
+<nav>
+  <a href="index.html">Progress</a>
+  <a href="plan.html">My Plan</a>
+  <a href="calisthenics.html">Calisthenics</a>
+  <a href="weights.html">Weights</a>
+  <a href="martial-arts.html">Martial Arts</a>
+  <a href="cardio.html">Cardio</a>
+  <a href="exercise-progress.html">Exercise Progress</a>
+  <a href="settings.html" class="on">Settings</a>
+</nav>
+<p id="msg">Loading your data…</p>
+
+<div id="settings">
+  <section>
+    <h2>Appearance</h2>
+    <div class="setting-row">
+      <div>
+        <label>Theme</label>
+        <p class="hint">Choose dark or light mode.</p>
+      </div>
+      <div class="theme-switch" id="themeSwitch">
+        <button type="button" data-theme-val="dark">Dark</button>
+        <button type="button" data-theme-val="light">Light</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Workout</h2>
+    <div class="setting-row">
+      <div>
+        <label>Rest timer (seconds)</label>
+        <p class="hint">Time between sets. 0 disables the timer.</p>
+      </div>
+      <input id="setRest" type="number" min="0" max="600" inputmode="numeric">
+    </div>
+    <div class="setting-row">
+      <div>
+        <label>Sound on timer end</label>
+        <p class="hint">Beep when rest or exercise timer finishes.</p>
+      </div>
+      <input id="setSound" type="checkbox">
+    </div>
+  </section>
+
+  <section>
+    <h2>Data</h2>
+    <div class="setting-row">
+      <div>
+        <label>Storage</label>
+        <p class="hint" id="storageInfo">—</p>
+      </div>
+    </div>
+    <div class="setting-row">
+      <div>
+        <label>Export backup</label>
+        <p class="hint">Download all your data as a JSON file.</p>
+      </div>
+      <button type="button" class="x" id="exportBtn">Export</button>
+    </div>
+    <div class="setting-row">
+      <div>
+        <label>Import backup</label>
+        <p class="hint">Restore data from a previously exported file.</p>
+      </div>
+      <input id="importFile" type="file" accept="application/json" hidden>
+      <button type="button" class="x" id="importBtn">Import</button>
+    </div>
+    <div class="danger-zone">
+      <h3>Danger zone</h3>
+      <button type="button" class="danger" id="resetBtn">Reset all data</button>
+      <p class="hint" style="margin-top:8px">This cannot be undone.</p>
+    </div>
+  </section>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
