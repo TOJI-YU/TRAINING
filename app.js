@@ -78,7 +78,7 @@ function render(){
     if(level(S.log[key(d)]))n++;else if(training(d.getDay()))break;
   }
   $('streak').textContent=n;
-  plan();cali();progress();dayPanel();
+  plan();cali();progress();dayPanel();settingsUI();
 }
 const LIB={
 'Weighted Calisthenics':['Weighted Pull-Up','Weighted Chin-Up','Weighted Dips','Weighted Push-Up','Weighted Muscle-Up','Weighted Australian Row','Weighted Pike Push-Up','Weighted Squat','Weighted Pistol Squat','Weighted Bulgarian Split Squat','Weighted Lunge','Weighted Step-Up','Weighted Hanging Leg Raise',['Weighted Plank','seconds'],['Weighted L-Sit','seconds'],['Weighted Dead Hang','seconds']].map(x=>Array.isArray(x)?x:[x,'reps']),
@@ -90,7 +90,7 @@ const LIB={
 'Explosive Pull':[['Explosive Pull-Up','4 sets × 3–5 reps'],['Chest-to-Bar Pull-Up','4 sets × 3–6 reps'],['High Pull-Up','4 sets × 3–5 reps'],['Muscle-Up','4 sets × 1–3 reps']],
 'Explosive Lower Body':[['Broad Jump','4 sets × 4–6 reps'],['Box Jump','4 sets × 4–6 reps'],['Tuck Jump','3 sets × 6–8 reps'],['Jump Lunge','3 sets × 6–8 each leg'],['Skater Jump','3 sets × 8 each side'],['Pogo Jumps','3 sets × 15–20 reps'],['Single-Leg Broad Jump','3 sets × 3–5 each leg']],
 'Skills & Progressions':[['Crow Pose','3 sets × 15–30 seconds'],['Wall Walk','3 sets × 3–5 reps'],['Handstand Shoulder Tap','3 sets × 4–8 each side'],['Advanced Tuck Planche','4 sets × 5–10 seconds'],['Advanced Tuck Front Lever','4 sets × 5–10 seconds'],['Skin the Cat','3 sets × 3–5 reps'],['Human Flag Progression','3 sets × 5–10 seconds each side']]};
-function cali(){fill(LIB,'day','lib');fill(IRON,'dayI','libI');fill(MARTIAL,'dayM','libM');fill(CARDIO,'dayC','libC')}
+function cali(){fill(LIB,'day','lib');fill(IRON,'dayI','libI');fill(MARTIAL,'dayM','libM');fill(CARDIO,'dayC','libC');filterLib()}
 function fill(LIB,sid,box){
   const sel=$(sid),old=sel.value;sel.textContent='';
   ORD.filter(training).forEach(d=>el('option',sel,N[d]).value=d);
@@ -163,7 +163,7 @@ function paint(){
   if(T)clock.textContent=(T.rest?'Rest ':'')+fmt(n,'seconds');
 }
 function beep(){
-  if(!audio)return;const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=880;o.start();o.stop(audio.currentTime+.6);
+  if(!audio||!soundOn())return;const o=audio.createOscillator();o.connect(audio.destination);o.frequency.value=880;o.start();o.stop(audio.currentTime+.6);
 }
 function sound(){try{audio||=new AudioContext();audio.resume()}catch(e){}}
 function run(sec,isRest,x){T={start:Date.now(),end:Date.now()+sec*1000,rest:isRest,x};paint()}
@@ -339,7 +339,97 @@ setInterval(()=>{if(ready&&!document.activeElement.matches('input:not([type=chec
 
 // light / dark
 const mode=document.createElement('button');mode.className='x';mode.id='mode';document.body.prepend(mode);
-function theme(t){document.documentElement.dataset.theme=t;mode.textContent=t==='light'?'🌙 Dark':'☀️ Light';try{localStorage.setItem('theme',t)}catch(e){}}
+function theme(t){document.documentElement.dataset.theme=t;mode.textContent=t==='light'?'🌙 Dark':'☀️ Light';document.querySelectorAll('#themeSwitch button').forEach(b=>{b.classList.toggle('on',b.dataset.themeVal===t);b.setAttribute('aria-pressed',b.dataset.themeVal===t)});try{localStorage.setItem('theme',t)}catch(e){}}
 let saved='dark';try{saved=localStorage.getItem('theme')||'dark'}catch(e){}
 theme(saved);
 mode.onclick=()=>theme(document.documentElement.dataset.theme==='light'?'dark':'light');
+
+// ===== Search and filter =====
+function filterLib(){
+  const q=document.getElementById('q');if(!q)return;
+  const box=['lib','libI','libM','libC'].map(i=>document.getElementById(i)).find(Boolean);
+  const cat=document.getElementById('cat'),stat=document.getElementById('stat');
+  const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'');
+  if(cat.options.length<2)box.querySelectorAll('h2').forEach(h=>el('option',cat,h.textContent).value=h.textContent);
+  const words=norm(q.value).split(' ').filter(Boolean);
+  let total=0;
+  box.querySelectorAll('section').forEach(sec=>{
+    const group=sec.querySelector('h2').textContent;let shown=0;
+    sec.querySelectorAll('li').forEach(li=>{
+      const text=norm(li.querySelector('span').textContent+' '+group).replace(/ /g,'');
+      const added=li.querySelector('button').textContent==='Added';
+      const ok=words.every(w=>text.includes(w))&&(!stat.value||(stat.value==='added')===added);
+      li.hidden=!ok;if(ok)shown++;
+    });
+    sec.hidden=!shown||(!!cat.value&&cat.value!==group);
+    if(!sec.hidden)total+=shown;
+  });
+  document.getElementById('none').hidden=!!total;
+}
+for(const id of ['q','cat','stat'])document.getElementById(id)?.addEventListener('input',filterLib);
+
+// ===== Settings =====
+function soundOn(){try{return localStorage.getItem('sound')!=='0'}catch(e){return true}}
+function settingsUI(){
+  if(!document.getElementById('settings'))return;
+  document.getElementById('storageInfo').textContent=!ready?'Loading…':ref?'Saved to your account.':'Saved in this browser on this device only.';
+  for(const id of ['exportBtn','importBtn','resetBtn'])document.getElementById(id).disabled=!ready;
+}
+function toast(text,type='ok'){
+  const t=el('div',document.body,text);t.className='toast '+type;t.setAttribute('role','status');
+  setTimeout(()=>t.remove(),3000);
+}
+// destructive buttons need a second click within 4 seconds
+function twice(btn,warning,action){
+  const label=btn.textContent;let timer=null;
+  const undo=()=>{clearTimeout(timer);timer=null;btn.textContent=label};
+  btn.onclick=()=>{
+    if(!ready)return;
+    if(timer){undo();action();return}
+    btn.textContent=warning;timer=setTimeout(undo,4000);
+  };
+}
+function validData(v){
+  const obj=o=>!!o&&typeof o==='object'&&!Array.isArray(o);
+  return obj(v)&&Array.isArray(v.ex)&&v.ex.every(x=>obj(x)&&typeof x.id==='string'&&typeof x.n==='string')
+    &&obj(v.log)&&Object.values(v.log).every(r=>obj(r)&&Array.isArray(r.done)&&Object.values(r.data||{}).every(e=>obj(e)&&Array.isArray(e.sets)&&e.sets.length))
+    &&(v.days==null||Array.isArray(v.days));
+}
+if(document.getElementById('settings')){
+  const get=id=>document.getElementById(id);
+  document.querySelectorAll('#themeSwitch button').forEach(b=>b.onclick=()=>theme(b.dataset.themeVal));
+  mode.addEventListener('click',()=>theme(document.documentElement.dataset.theme));
+  theme(document.documentElement.dataset.theme);
+
+  get('setRest').value=rest.value;
+  get('setRest').onchange=()=>{
+    const v=Math.min(600,Math.max(0,Math.round(Number(get('setRest').value)||0)));
+    get('setRest').value=rest.value=v;rest.onchange();toast('Rest timer saved');
+  };
+  get('setSound').checked=soundOn();
+  get('setSound').onchange=()=>{
+    try{localStorage.setItem('sound',get('setSound').checked?'1':'0');toast('Sound setting saved')}
+    catch(e){toast('Browser storage is unavailable.','error')}
+  };
+  get('exportBtn').onclick=()=>{
+    if(!ready)return;
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}));
+    a.download='workout-backup-'+key(new Date())+'.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  twice(get('importBtn'),'Replaces your data. Click again',()=>get('importFile').click());
+  get('importFile').onchange=async()=>{
+    const file=get('importFile').files[0];if(!file)return;
+    try{
+      const v=JSON.parse(await file.text());
+      if(!validData(v))throw new Error('bad file');
+      take(v);save();render();toast('Backup imported');
+    }catch(e){toast('This file is not a valid backup.','error')}
+    get('importFile').value='';
+  };
+  twice(get('resetBtn'),'Click again to delete everything',()=>{
+    S={ex:[],log:{}};save();render();toast('All data deleted');
+  });
+  settingsUI();
+}
