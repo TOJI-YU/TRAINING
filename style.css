@@ -416,3 +416,9 @@ button.dayb {
   .setting-row { flex-direction: column; align-items: stretch; }
   .setting-row input[type=number] { width: 100%; }
 }
+
+/* ============ Search and filter ============ */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.filters input { flex: 1 1 100%; }
+.filters select { flex: 1 1 180px; }
+#none { margin-bottom: 0; }
