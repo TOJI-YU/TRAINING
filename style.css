@@ -422,3 +422,6 @@ button.dayb {
 .filters input { flex: 1 1 100%; }
 .filters select { flex: 1 1 180px; }
 #none { margin-bottom: 0; }
+
+/* ============ System message ============ */
+.ov { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.8); display: grid; place-items: center; padding: 16px; overflow: auto; }
