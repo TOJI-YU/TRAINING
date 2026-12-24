@@ -1,14 +1,14 @@
 const ghosts={};
 const $=id=>document.getElementById(id)||ghosts[id]||(ghosts[id]=(()=>{const e=document.createElement(/^day(I|M|C|Sel)?$/.test(id)?'select':'div');if(id==='bar')e.appendChild(document.createElement('div'));return e})());
 document.body.insertAdjacentHTML('beforeend',`<div id="dayBox" hidden><section style="direction:ltr" role="dialog" aria-modal="true" aria-labelledby="dayT">
-<h2 id="dayT"></h2><div id="sessPick"><button type="button" class="dayb" id="goAm">☀️ تدريب صباحي</button><button type="button" class="dayb" id="goPm">🌙 تدريب مسائي</button></div>\n<div id="sessBox"><button type="button" class="x" id="sessBack">رجوع</button><label>ميعاد المنبه <input type="time" id="alTime"></label> <button type="button" class="x" id="alCal">أضف لتقويم الموبايل</button><p class="hint">المنبه هنا بيشتغل والموقع مفتوح. وهو مقفول استخدم التقويم.</p><ul id="dayList"></ul>
+<h2 id="dayT"></h2><div id="sessPick"><button type="button" class="dayb" id="goAm">☀️ Morning Training</button><button type="button" class="dayb" id="goPm">🌙 Evening Training</button></div>\n<div id="sessBox"><button type="button" class="x" id="sessBack">Back</button><label>Alarm time <input type="time" id="alTime"></label> <button type="button" class="x" id="alCal">Add to phone calendar</button><p class="hint">This alarm works while the site is open. When it is closed, use the calendar.</p><ul id="dayList"></ul>
 <select id="daySel" aria-label="Add an exercise"></select>
 <button id="dayCustom" type="button">+ Add Custom Exercise</button></div> <button id="dayClose" type="button" class="x">Close</button>
 </section></div>
 <div id="sys" hidden><div class="win" role="dialog" aria-modal="true" aria-labelledby="sysT">
 <h2 id="sysT">! SYSTEM</h2><p id="sysQ"></p>
 <label id="nameRow">Exercise <input id="customName" maxlength="70"></label>
-<label>الوقت <select id="customSess"><option value="am">صباحي</option><option value="pm">مسائي</option></select></label>\n<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
+<label>Session <select id="customSess"><option value="am">Morning</option><option value="pm">Evening</option></select></label>\n<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
 <label>Type <select id="customUnit"><option value="reps">Reps</option><option value="time">Time</option></select></label>
 <label id="wRow">Uses weight <input id="customW" type="checkbox"></label>
 <p id="customMsg" class="hint" aria-live="polite"></p>
@@ -236,7 +236,7 @@ let open_=null,sess=null;
 const openDay=d=>{open_=d;sess=null;dayPanel()};
 // منبه للصباحي ومنبه للمسائي
 $('alTime').onchange=()=>{S.alarms={...S.alarms,[sess]:$('alTime').value};save();sound()};
-$('alCal').onclick=()=>{const t=(S.alarms||{})[sess];if(t)calendarFile(t,sess);else toast('حدد الميعاد الأول','error')};
+$('alCal').onclick=()=>{const t=(S.alarms||{})[sess];if(t)calendarFile(t,sess);else toast('Set the time first','error')};
 addEventListener('click',sound,{once:true});
 setInterval(()=>{
   if(!ready)return;const now=new Date(),mins=now.getHours()*60+now.getMinutes();
@@ -246,7 +246,7 @@ setInterval(()=>{
     const [h,m]=t.split(':').map(Number),late=mins-h*60-m,id='alarm-'+p,stamp=key(now)+t;
     if(late<0||late>10||localStorage.getItem(id)===stamp)continue;
     localStorage.setItem(id,stamp);
-    const msg='معاد التمرين '+(p==='am'?'الصباحي':'المسائي');
+    const msg=(p==='am'?'Morning':'Evening')+' training time';
     sysMsg(msg,[t]);[0,900,1800].forEach(d=>setTimeout(beep,d));
     if('Notification' in window&&Notification.permission==='granted')navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification(msg));
   }
@@ -257,7 +257,7 @@ $('sessBack').onclick=()=>{sess=null;dayPanel()};
 function dayPanel(){
   $('dayBox').hidden=open_===null;if(open_===null)return;
   const d=open_,u=$('dayList'),s=$('daySel');u.textContent=s.textContent='';
-  $('dayT').textContent=N[d]+(sess?sess==='am'?' : صباحي':' : مسائي':'');
+  $('dayT').textContent=N[d]+(sess?sess==='am'?' : Morning':' : Evening':'');
   $('sessPick').hidden=!!sess;$('sessBox').hidden=!sess;if(!sess)return;$('alTime').value=(S.alarms||{})[sess]||'';
   forDay(d).filter(x=>sessOf(x)===sess).forEach(x=>{
     const li=el('li',u);el('span',li,x.n+(x.s?' ('+x.s+')':'')+(x.d==null?' - Every day':''));
