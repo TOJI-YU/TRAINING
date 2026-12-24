@@ -66,7 +66,7 @@ main {
   display: grid;
   gap: 14px;
   grid-template-columns: 1fr 1.2fr 1.5fr;
-  grid-template-areas: "year year list" "today now list";
+  grid-template-areas: "year year list" "today now list" "circ circ list";
   max-width: 1300px;
   margin: auto;
 }
@@ -92,7 +92,7 @@ section {
 @media (max-width: 800px) {
   main {
     grid-template-columns: 1fr;
-    grid-template-areas: "now" "today" "year" "list";
+    grid-template-areas: "now" "today" "circ" "year" "list";
   }
 }
 
@@ -425,3 +425,16 @@ button.dayb {
 
 /* ============ System message ============ */
 .ov { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.8); display: grid; place-items: center; padding: 16px; overflow: auto; }
+
+/* ============ Circuits ============ */
+main #circ { grid-area: circ; }
+#circ li { flex-wrap: wrap; }
+#circ li span { flex: 1 1 100%; }
+#circ > button { margin-top: 8px; }
+.circ-ov { position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.85); display: grid; place-items: center; padding: 16px; overflow: auto; }
+.circ-scroll { max-height: 220px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; padding: 0 10px; text-align: start; }
+.circ-scroll label { justify-content: flex-start; }
+.win .circ-scroll input { width: 20px; flex: none; }
+.circ-scroll .circ-day { color: var(--gold); margin: 8px 0 0; font-size: 13px; }
+.circ-ov ul { text-align: start; }
+@media (max-width: 500px) { .circ-scroll label { flex-direction: row; align-items: center; gap: 10px; } }

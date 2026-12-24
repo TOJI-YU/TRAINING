@@ -18,6 +18,7 @@
   function merge(remote, local) {
     const out = { ...remote, ...local };
     out.ex = [...new Map([...(remote.ex || []), ...(local.ex || [])].map(x => [x.id, x])).values()];
+    out.circuits = [...new Map([...(remote.circuits || []), ...(local.circuits || [])].map(c => [c.id, c])).values()];
     out.log = { ...remote.log };
     for (const [d, r] of Object.entries(local.log || {})) {
       const o = out.log[d] || {};

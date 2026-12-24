@@ -30,7 +30,7 @@ const todays=()=>forDay(new Date().getDay());
 function rec(){return S.log[key(new Date())]||{done:[],total:todays().length}}
 function commit(done,data=rec().data||{}){
   const ids=todays().map(e=>e.id),k=key(new Date());
-  if(ids.length)S.log[k]={done:done.filter(i=>ids.includes(i)),total:ids.length,data};else delete S.log[k];
+  if(ids.length||Object.keys(data).length)S.log[k]={done:done.filter(i=>ids.includes(i)),total:ids.length,data};else delete S.log[k];
   save();render();
 }
 function change(){commit(rec().done)}
