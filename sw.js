@@ -1,4 +1,4 @@
-const C='workout-v6',FILES=["account.html","config.js","cloud.js","app.js", "calisthenics.html", "cardio.html", "exercise-progress.html", "extra.js", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.json", "martial-arts.html", "plan.html", "settings.html", "style.css", "weights.html"];
+const C='workout-v8',FILES=["account.html","ready.js","ready-body.html","ready-weights.html","config.js","cloud.js","app.js", "calisthenics.html", "cardio.html", "exercise-progress.html", "extra.js", "icon-180.png", "icon-192.png", "icon-512.png", "index.html", "manifest.json", "martial-arts.html", "plan.html", "settings.html", "style.css", "weights.html"];
 addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)))});
 addEventListener('activate',e=>e.waitUntil(clients.claim()));
 // network first so updates show up; saved copy when offline

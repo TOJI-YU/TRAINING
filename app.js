@@ -1,14 +1,14 @@
 const ghosts={};
 const $=id=>document.getElementById(id)||ghosts[id]||(ghosts[id]=(()=>{const e=document.createElement(/^day(I|M|C|Sel)?$/.test(id)?'select':'div');if(id==='bar')e.appendChild(document.createElement('div'));return e})());
 document.body.insertAdjacentHTML('beforeend',`<div id="dayBox" hidden><section style="direction:ltr" role="dialog" aria-modal="true" aria-labelledby="dayT">
-<h2 id="dayT"></h2><ul id="dayList"></ul>
+<h2 id="dayT"></h2><div id="sessPick"><button type="button" class="dayb" id="goAm">☀️ تدريب صباحي</button><button type="button" class="dayb" id="goPm">🌙 تدريب مسائي</button></div>\n<div id="sessBox"><button type="button" class="x" id="sessBack">رجوع</button><label>ميعاد المنبه <input type="time" id="alTime"></label> <button type="button" class="x" id="alCal">أضف لتقويم الموبايل</button><p class="hint">المنبه هنا بيشتغل والموقع مفتوح. وهو مقفول استخدم التقويم.</p><ul id="dayList"></ul>
 <select id="daySel" aria-label="Add an exercise"></select>
-<button id="dayCustom" type="button">+ Add Custom Exercise</button> <button id="dayClose" type="button" class="x">Close</button>
+<button id="dayCustom" type="button">+ Add Custom Exercise</button></div> <button id="dayClose" type="button" class="x">Close</button>
 </section></div>
 <div id="sys" hidden><div class="win" role="dialog" aria-modal="true" aria-labelledby="sysT">
 <h2 id="sysT">! SYSTEM</h2><p id="sysQ"></p>
 <label id="nameRow">Exercise <input id="customName" maxlength="70"></label>
-<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
+<label>الوقت <select id="customSess"><option value="am">صباحي</option><option value="pm">مسائي</option></select></label>\n<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
 <label>Type <select id="customUnit"><option value="reps">Reps</option><option value="time">Time</option></select></label>
 <label id="wRow">Uses weight <input id="customW" type="checkbox"></label>
 <p id="customMsg" class="hint" aria-live="polite"></p>
@@ -24,7 +24,8 @@ const el=(t,p,txt)=>{const e=document.createElement(t);if(txt!=null)e.textConten
 const N=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],ORD=[6,0,1,2,3,4,5];
 let back=0;
 const training=d=>!S.days||S.days.includes(d);
-const forDay=d=>training(d)?S.ex.filter(x=>x.d==null||x.d===d):[];
+const sessOf=x=>x.p==='pm'?'pm':'am';
+const forDay=d=>training(d)?S.ex.filter(x=>x.d==null||x.d===d).sort((a,b)=>sessOf(a).localeCompare(sessOf(b))):[];
 const todays=()=>forDay(new Date().getDay());
 function rec(){return S.log[key(new Date())]||{done:[],total:todays().length}}
 function commit(done,data=rec().data||{}){
@@ -45,7 +46,7 @@ function render(){
   $('date').textContent=now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+((S.titles||{})[now.getDay()]?' : '+S.titles[now.getDay()]:'');
   $('checks').textContent='';
   list.forEach(x=>{
-    const l=el('label',el('li',$('checks'))),c=el('input',l);c.type='checkbox';c.checked=r.done.includes(x.id);c.disabled=!ready;el('span',l,x.n);
+    const l=el('label',el('li',$('checks'))),c=el('input',l);c.type='checkbox';c.checked=r.done.includes(x.id);c.disabled=!ready;el('span',l,(sessOf(x)==='pm'?'🌙 ':'☀️ ')+x.n);
     c.onchange=()=>{
       if(c.checked){c.checked=false;sel=x.id;render();$('now').scrollIntoView({block:'nearest'});return}
       const data={...r.data};delete data[x.id];commit(r.done.filter(i=>i!==x.id),data);
@@ -231,13 +232,34 @@ function progress(){
     const list=el('ul',sec);p.slice(-8).reverse().forEach(([d,s])=>el('li',list,d+': '+(w?s.kg+' kg × ':'')+fmt(s.r,u)));
   }
 }
-let open_=null;
-const openDay=d=>{open_=d;dayPanel()};
+let open_=null,sess=null;
+const openDay=d=>{open_=d;sess=null;dayPanel()};
+// منبه للصباحي ومنبه للمسائي
+$('alTime').onchange=()=>{S.alarms={...S.alarms,[sess]:$('alTime').value};save();sound()};
+$('alCal').onclick=()=>{const t=(S.alarms||{})[sess];if(t)calendarFile(t,sess);else toast('حدد الميعاد الأول','error')};
+addEventListener('click',sound,{once:true});
+setInterval(()=>{
+  if(!ready)return;const now=new Date(),mins=now.getHours()*60+now.getMinutes();
+  if(!training(now.getDay()))return;
+  for(const p of ['am','pm']){
+    const t=(S.alarms||{})[p];if(!t)continue;
+    const [h,m]=t.split(':').map(Number),late=mins-h*60-m,id='alarm-'+p,stamp=key(now)+t;
+    if(late<0||late>10||localStorage.getItem(id)===stamp)continue;
+    localStorage.setItem(id,stamp);
+    const msg='معاد التمرين '+(p==='am'?'الصباحي':'المسائي');
+    sysMsg(msg,[t]);[0,900,1800].forEach(d=>setTimeout(beep,d));
+    if('Notification' in window&&Notification.permission==='granted')navigator.serviceWorker?.getRegistration().then(r=>r&&r.showNotification(msg));
+  }
+},15000);
+$('goAm').onclick=()=>{sess='am';dayPanel()};
+$('goPm').onclick=()=>{sess='pm';dayPanel()};
+$('sessBack').onclick=()=>{sess=null;dayPanel()};
 function dayPanel(){
   $('dayBox').hidden=open_===null;if(open_===null)return;
   const d=open_,u=$('dayList'),s=$('daySel');u.textContent=s.textContent='';
-  $('dayT').textContent=N[d];
-  forDay(d).forEach(x=>{
+  $('dayT').textContent=N[d]+(sess?sess==='am'?' : صباحي':' : مسائي':'');
+  $('sessPick').hidden=!!sess;$('sessBox').hidden=!sess;if(!sess)return;$('alTime').value=(S.alarms||{})[sess]||'';
+  forDay(d).filter(x=>sessOf(x)===sess).forEach(x=>{
     const li=el('li',u);el('span',li,x.n+(x.s?' ('+x.s+')':'')+(x.d==null?' - Every day':''));
     const e=el('button',li,'Edit');e.className='x';e.onclick=()=>ask(x.n,x.s||'',d,isW(x),x);
     const k=el('button',li,'Delete');k.className='x';k.onclick=()=>{S.ex=S.ex.filter(i=>i.id!==x.id);change()};
@@ -266,6 +288,7 @@ function ask(name,s,d,w=false,old=null,timeOnly=false){
   if(time&&$('customUnit').value==='reps')$('customUnit').value='time';
   $('customSets').parentNode.firstChild.textContent=time?'Rounds ':'Sets ';
     if(time){$('wRow').hidden=true;$('customW').checked=false;$('sysQ').textContent=(name?name+': ':'Name your exercise. ')+'choose your rounds.'}
+  $('customSess').value=old?sessOf(old):(open_!==null&&sess)||'am';
   $('sys').hidden=false;$(name?'customSets':'customName').focus();
 }
 const shut=()=>$('sys').hidden=true;
@@ -277,10 +300,10 @@ $('ok').onclick=()=>{
   const good=(v,m)=>Number.isInteger(v)&&v>=1&&v<=m;
   if(!n||!good(sets,20)){$('customMsg').textContent=!n?'Enter an exercise name.':'Enter sets (1–20).';return}
   const s=sets+' sets, '+$('customUnit').value+(pick.side?' '+pick.side:'');
-  if(pick.old)S.ex=S.ex.map(x=>x.id===pick.old.id?{...x,s}:x);
+  if(pick.old)S.ex=S.ex.map(x=>x.id===pick.old.id?{...x,s,p:$('customSess').value}:x);
   else{
     if(S.days&&!S.days.includes(pick.d))S.days=[...S.days,pick.d];
-    S.ex.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,s,d:pick.d,t:pick.time,w:pick.name?HEAVY.has(n):$('customW').checked});
+    S.ex.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,s,d:pick.d,p:$('customSess').value,t:pick.time,w:pick.name?HEAVY.has(n):$('customW').checked});
   }
   shut();change();
 };
@@ -294,7 +317,6 @@ function plan(){
   $('pick').textContent='';
   ORD.forEach(d=>{
     const t0=(S.titles||{})[d],b=el('button',$('week'),N[d]+(t0?' : '+t0:'')+(training(d)?'':' (Rest)'));b.className='dayb';b.disabled=!ready;b.onclick=()=>openDay(d);
-    const w=el('ul',$('week'));forDay(d).forEach(x=>el('li',w,x.n+(x.s?' ('+x.s+')':'')));
   });
   ORD.forEach(d=>{
     const l=el('label',$('pick')),c=el('input',l);c.type='checkbox';c.checked=training(d);c.disabled=!ready;el('span',l,' '+N[d]);

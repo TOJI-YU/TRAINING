@@ -83,12 +83,12 @@ const wait=setInterval(()=>{
 },200);
 
 // Calendar file: reminds even when the app is closed
-function calendarFile(time){
+function calendarFile(time,tag=''){
   const codes=['SU','MO','TU','WE','TH','FR','SA'],days=S.days||[0,1,2,3,4,5,6];
   if(!days.length){toast('Choose training days first.','error');return}
   const d=new Date();while(!days.includes(d.getDay()))d.setDate(d.getDate()+1);
   const start=key(d).replace(/-/g,'')+'T'+time.replace(':','')+'00';
-  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Workout//EN','BEGIN:VEVENT','UID:workout-reminder',
+  const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Workout//EN','BEGIN:VEVENT','UID:workout-reminder'+tag,
     'DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+start,'DURATION:PT1H',
     'RRULE:FREQ=WEEKLY;BYDAY='+days.map(i=>codes[i]).join(','),'SUMMARY:Training day',
     'BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Time to train','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
