@@ -67,7 +67,7 @@ const baseSave=save;
 save=function(){const r=baseSave();share();return r};
 async function notify(){
   if(!('Notification' in window)||Notification.permission!=='granted')return;
-  const t=todayLines(),opt={body:t.join('\n'),icon:'icon-192.png'};
+  const t=todayLines().map(window.tr),opt={body:t.join('\n'),icon:'icon-192.png'};
   try{
     const sw=await navigator.serviceWorker?.getRegistration();
     if(sw)await sw.showNotification('Workout',opt);else new Notification('Workout',opt);

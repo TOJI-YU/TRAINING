@@ -43,7 +43,7 @@ function save(){
 function render(){
   const r=rec(),now=new Date(),list=todays(),rest=!training(now.getDay());
   $('ttl').textContent=S.name||'Workout';
-  $('date').textContent=now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+((S.titles||{})[now.getDay()]?' : '+S.titles[now.getDay()]:'');
+  $('date').textContent=now.toLocaleDateString(window.LANG==='ar'?'ar-EG':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+((S.titles||{})[now.getDay()]?' : '+S.titles[now.getDay()]:'');
   $('checks').textContent='';
   list.forEach(x=>{
     const l=el('label',el('li',$('checks'))),c=el('input',l);c.type='checkbox';c.checked=r.done.includes(x.id);c.disabled=!ready;el('span',l,(sessOf(x)==='pm'?'🌙 ':'☀️ ')+x.n);
@@ -101,11 +101,11 @@ function fill(LIB,sid,box){
   const d=sel.value===''?null:+sel.value;
   $(box).textContent='';
   for(const g in LIB){
-    const sec=el('section',$(box));el('h2',sec,g);const u=el('ul',sec);
+    const sec=el('section',$(box));sec.dataset.group=g;el('h2',sec,g);const u=el('ul',sec);
     LIB[g].forEach(([n,s])=>{
       const li=el('li',u);el('span',li,n);
       const has=d!==null&&forDay(d).some(x=>x.n===n),b=el('button',li,has?'Added':'Add');
-      b.disabled=!ready||d===null||has;
+      b.disabled=!ready||d===null||has;b.dataset.added=has?'1':'';
       b.onclick=()=>ask(n,s,d);
     });
   }
@@ -374,14 +374,14 @@ function filterLib(){
   const box=['lib','libI','libM','libC'].map(i=>document.getElementById(i)).find(Boolean);
   const cat=document.getElementById('cat'),stat=document.getElementById('stat');
   const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'');
-  if(cat.options.length<2)box.querySelectorAll('h2').forEach(h=>el('option',cat,h.textContent).value=h.textContent);
+  if(cat.options.length<2)box.querySelectorAll('section').forEach(x=>el('option',cat,x.dataset.group).value=x.dataset.group);
   const words=norm(q.value).split(' ').filter(Boolean);
   let total=0;
   box.querySelectorAll('section').forEach(sec=>{
-    const group=sec.querySelector('h2').textContent;let shown=0;
+    const group=sec.dataset.group;let shown=0;
     sec.querySelectorAll('li').forEach(li=>{
-      const text=norm(li.querySelector('span').textContent+' '+group).replace(/ /g,'');
-      const added=li.querySelector('button').textContent==='Added';
+      const text=norm(li.querySelector('span').textContent+' '+group+' '+window.tr(group)).replace(/ /g,'');
+      const added=li.querySelector('button').dataset.added==='1';
       const ok=words.every(w=>text.includes(w))&&(!stat.value||(stat.value==='added')===added);
       li.hidden=!ok;if(ok)shown++;
     });

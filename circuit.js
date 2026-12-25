@@ -15,7 +15,7 @@ function draw(){
   list().forEach(c=>{
     const xs=items(c),li=el('li',u),t=el('span',li);
     el('b',t,c.name);
-    el('div',t,xs.length?xs.map(x=>x.n).join(' → ')+' ('+c.rounds+' rounds)':'Its exercises were deleted.').className='hint';
+    el('div',t,xs.length?xs.map(x=>x.n+' '+goal(modeOf(c,x))).join(window.LANG==='ar'?' ← ':' → ')+' ('+c.rounds+' rounds)':'Its exercises were deleted.').className='hint';
     const go=el('button',li,'Start');go.disabled=!ready||!xs.length;go.onclick=()=>run(c);
     const e=el('button',li,'Edit');e.className='x';e.disabled=!ready;e.onclick=()=>build(c);
     const d=el('button',li,'Delete');d.className='x';
@@ -24,6 +24,10 @@ function draw(){
   const add=el('button',sec,'+ New circuit');add.className='x';add.disabled=!ready||!S.ex.length;add.onclick=()=>build();
   if(!S.ex.length)el('p',sec,'Add exercises first, then you can build a circuit.').className='hint';
 }
+
+// each exercise in a circuit is done either for reps or for time
+const modeOf=(c,x)=>c?.modes?.[x.id]||(unitOf(x)==='seconds'?{u:'seconds',v:c?.work??30}:{u:'reps',v:10});
+const goal=m=>m.u==='reps'?m.v+' reps':m.v+' sec';
 
 function screen(title){
   document.querySelector('.circ-ov')?.remove();
@@ -42,10 +46,11 @@ function build(old){
   };
   const name=field('Name','text',old?old.name:'Circuit '+(list().length+1));
   let chosen=old?items(old).map(x=>x.id):[];
+  const modes={};
   el('p',w,'Tap exercises in the order you want to do them.').className='hint';
   const pickBox=el('div',w);pickBox.className='circ-scroll';
-  el('p',w,'Order').className='hint';
-  const order=el('ul',w);
+  el('p',w,'Order, and reps or time for each exercise').className='hint';
+  const order=el('ul',w);order.className='circ-order';
   const checks={};
   [...ORD,null].forEach(d=>{
     const xs=S.ex.filter(x=>(x.d??null)===d);if(!xs.length)return;
@@ -63,12 +68,18 @@ function build(old){
       const move=(txt,to,label)=>{const b=el('button',li,txt);b.type='button';b.className='x';b.setAttribute('aria-label',label+' '+x.n);
         b.disabled=to<0||to>=chosen.length;b.onclick=()=>{[chosen[i],chosen[to]]=[chosen[to],chosen[i]];showOrder()}};
       move('↑',i-1,'Move up');move('↓',i+1,'Move down');
+      const m=modes[id]||={...modeOf(old,x)},line=el('div',li);line.className='circ-mode';
+      const sel=el('select',line);sel.setAttribute('aria-label','Reps or time: '+x.n);
+      el('option',sel,'Reps').value='reps';el('option',sel,'Time (sec)').value='seconds';sel.value=m.u;
+      const v=el('input',line);v.type='number';v.min=1;v.max=m.u==='reps'?1000:3600;v.inputMode='numeric';v.value=m.v;v.setAttribute('aria-label','Target: '+x.n);
+      v.oninput=()=>m.v=v.value;
+      sel.onchange=()=>{m.u=sel.value;m.v=m.u==='reps'?10:30;showOrder()};
     });
   }
   showOrder();
   const rounds=field('Rounds','number',old?.rounds??3,1,20);
-  const work=field('Work time for timed exercises (sec)','number',old?.work??30,5,3600);
-  const restEx=field('Rest between exercises (sec)','number',old?.restEx??15,0,600);
+  const restEx=field('Rest between exercises (sec)','number',old?.restEx??0,0,600);
+  el('p',w,'0 means superset: go straight to the next exercise.').className='hint';
   const restR=field('Rest between rounds (sec)','number',old?.restRound??90,0,600);
   const msg=el('p',w,'');msg.className='hint';
   const ok=el('button',w,'Save'),no=el('button',w,'Cancel');no.className='x';
@@ -76,8 +87,14 @@ function build(old){
   ok.onclick=()=>{
     const num=(i,min,max)=>Math.min(max,Math.max(min,Math.round(Number(i.value)||0)));
     if(chosen.length<2){msg.textContent='Choose at least 2 exercises.';return}
-    const c={id:old?.id||'c'+Date.now().toString(36),name:name.value.trim()||'Circuit',ids:chosen,
-      rounds:num(rounds,1,20),work:num(work,5,3600),restEx:num(restEx,0,600),restRound:num(restR,0,600)};
+    const picked={};
+    for(const id of chosen){
+      const m=modes[id],v=Math.round(Number(m.v));
+      if(!(v>=1&&v<=(m.u==='reps'?1000:3600))){msg.textContent='Enter reps or time for every exercise.';return}
+      picked[id]={u:m.u,v};
+    }
+    const c={modes:picked,id:old?.id||'c'+Date.now().toString(36),name:name.value.trim()||'Circuit',ids:chosen,
+      rounds:num(rounds,1,20),restEx:num(restEx,0,600),restRound:num(restR,0,600)};
     S.circuits=old?list().map(i=>i.id===old.id?c:i):[...list(),c];
     o.remove();save();draw();
   };
@@ -119,12 +136,21 @@ function run(c){
   }
   function step(){
     stopClock();body.textContent='';
-    const {x,r,i}=steps[at],u=unitOf(x),wt=isW(x),prev=last[x.id];
+    const {x,r,i}=steps[at],m=modeOf(c,x),u=m.u,wt=isW(x),prev=last[x.id];
     el('p',body,'Round '+r+' of '+c.rounds+', exercise '+(i+1)+' of '+xs.length).className='hint';
     el('p',body,x.n).className='big';
     const num=label=>{const n=el('input',el('label',body,label));n.type='number';n.min=0;n.step='any';n.inputMode='decimal';return n};
-    const reps=u==='reps'?num('Reps'):null,kg=wt?num('Weight (kg)'):null;
-    if(reps)reps.value=prev?.r??'';
+    el('p',body,'Target: '+goal(m)).className='hint';
+    let reps=null;
+    if(u==='reps'){
+      // rep counter: starts at the target, adjust if you did more or fewer
+      const line=el('div',body);line.className='circ-count';
+      const minus=el('button',line,'−');reps=el('input',line);const plus=el('button',line,'+');
+      reps.type='number';reps.min=0;reps.inputMode='numeric';reps.value=prev?.r??m.v;reps.setAttribute('aria-label','Reps');
+      minus.className=plus.className='x';minus.setAttribute('aria-label','One rep less');plus.setAttribute('aria-label','One rep more');
+      minus.onclick=()=>reps.value=Math.max(0,Number(reps.value)-1);plus.onclick=()=>reps.value=Number(reps.value)+1;
+    }
+    const kg=wt?num('Weight (kg)'):null;
     if(kg)kg.value=prev?.kg??previousKg(x);
     const clock=reps?null:el('p',body,'');
     const msg=el('p',body,'');msg.className='hint';msg.setAttribute('aria-live','polite');
@@ -136,10 +162,10 @@ function run(c){
       const set={r:reps?+reps.value:secs,kg:kg?+kg.value:0};
       last[x.id]=set;(done[x.id]||=[]).push(set);next();
     };
-    const elapsed=()=>Math.min(c.work,Math.max(1,Math.round((Date.now()-started)/1000)));
+    const elapsed=()=>Math.min(m.v,Math.max(1,Math.round((Date.now()-started)/1000)));
     el('button',body,'Done').onclick=()=>complete(reps?0:elapsed());
     const skip=el('button',body,'Skip');skip.className='x';skip.onclick=()=>{stopClock();next()};
-    if(clock){clock.className='big';countdown(c.work,clock,()=>complete(c.work))}
+    if(clock){clock.className='big';countdown(m.v,clock,()=>complete(m.v))}
   }
   function next(){
     const round=steps[at].r;at++;
@@ -154,7 +180,9 @@ function run(c){
     for(const x of xs){
       const mine=done[x.id];if(!mine)continue;
       sets+=mine.length;
-      data[x.id]={n:x.n,w:isW(x),u:unitOf(x),sets:[...(data[x.id]?.sets||[]),...mine]};
+      // reps and seconds are kept in separate entries so progress never mixes them
+      const u=modeOf(c,x).u,k=data[x.id]&&(data[x.id].u||'reps')!==u?x.id+':'+u:x.id;
+      data[k]={n:x.n,w:isW(x),u,sets:[...(data[k]?.sets||[]),...mine]};
       // ticked for today only when every round was completed
       if(mine.length>=c.rounds&&!marked.includes(x.id))marked.push(x.id);
     }
