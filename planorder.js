@@ -5,8 +5,9 @@ el('style',document.head,'#cards li[data-id]{user-select:none;-webkit-user-selec
   '#cards li.drag{background:var(--surface-2);outline:2px solid var(--gold);border-radius:8px}.cg h3{color:var(--gold);font-size:15px;margin:12px 0 0}');
 let dragging=false;
 
-function row(u,x,text,done){
+function row(u,x,text,done,withRest){
   const li=el('li',u);li.dataset.id=x.id;el('span',li,text);
+  if(withRest)restBtn(li,x);
   const k=el('button',li,'Delete');k.className='x';k.disabled=!ready;
   k.onclick=()=>{S.ex=S.ex.filter(e=>e.id!==x.id);change()};
   li.oncontextmenu=e=>e.preventDefault();
@@ -45,11 +46,11 @@ function paint(){
   const uls=cards.querySelectorAll(':scope>ul');
   ORD.filter(training).forEach((d,i)=>{
     const u=uls[i];if(!u)return;u.textContent='';
-    const all=forDay(d),circuits=S.circuits||[],inCircuit=new Set(circuits.flatMap(c=>c.ids));
+    const all=forDay(d),circuits=dayCircuits(d),members=new Set(circuits.flatMap(c=>c.ids));
     const two=all.some(x=>sessOf(x)==='pm');
-    all.filter(x=>!inCircuit.has(x.id)).forEach(x=>{
+    all.filter(x=>!members.has(x.id)).forEach(x=>{
       const li=row(u,x,(two?(sessOf(x)==='pm'?'🌙 ':'☀️ '):'')+x.n+(x.s?' ('+x.s+')':'')+(x.d==null?' - Every day':''),
-        ids=>{S.ex=reorder(S.ex,ids,a=>a.id);save();render()});
+        ids=>{S.ex=reorder(S.ex,ids,a=>a.id);save();render()},true);
       li.dataset.group=sessOf(x);
     });
     let after=u;

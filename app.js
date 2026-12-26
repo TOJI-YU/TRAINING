@@ -34,6 +34,9 @@ function commit(done,data=rec().data||{}){
   save();render();
 }
 function change(){commit(rec().done)}
+// تمارين السيركل بتتشال من قايمة اليوم وتظهر جوه السيركل
+const dayCircuits=d=>(S.circuits||[]).filter(c=>c.day==null||c.day===d);
+const inCircuit=(x,d)=>dayCircuits(d).some(c=>c.ids.includes(x.id));
 let chain=Promise.resolve();
 function save(){
   const copy=JSON.parse(JSON.stringify(S));
@@ -43,18 +46,23 @@ function save(){
 function render(){
   const r=rec(),now=new Date(),list=todays(),rest=!training(now.getDay());
   $('ttl').textContent=S.name||'Workout';
-  $('date').textContent=now.toLocaleDateString(window.LANG==='ar'?'ar-EG':'en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+((S.titles||{})[now.getDay()]?' : '+S.titles[now.getDay()]:'');
+  $('date').textContent=now.toLocaleDateString('en-US',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+((S.titles||{})[now.getDay()]?' : '+S.titles[now.getDay()]:'');
   $('checks').textContent='';
-  list.forEach(x=>{
+  const solo=list.filter(x=>!inCircuit(x,now.getDay()));
+  solo.forEach(x=>{
     const l=el('label',el('li',$('checks'))),c=el('input',l);c.type='checkbox';c.checked=r.done.includes(x.id);c.disabled=!ready;el('span',l,(sessOf(x)==='pm'?'🌙 ':'☀️ ')+x.n);
     c.onchange=()=>{
       if(c.checked){c.checked=false;sel=x.id;render();$('now').scrollIntoView({block:'nearest'});return}
       const data={...r.data};delete data[x.id];commit(r.done.filter(i=>i!==x.id),data);
     };
   });
+  dayCircuits(now.getDay()).forEach(c=>{
+    const xs=list.filter(x=>c.ids.includes(x.id));
+    if(xs.length)el('li',$('checks'),'🔁 '+c.name+' ('+xs.filter(x=>r.done.includes(x.id)).length+'/'+xs.length+')');
+  });
   if(!list.length)el('li',$('checks'),rest?'Rest Day':'Add exercises from the Calisthenics page.');
-  const open=list.filter(x=>!r.done.includes(x.id)),next=open.find(x=>x.id===sel)||open[0];
-  $('cur').textContent=next?next.n:list.length?'You completed today’s workout':rest?'Rest Day':'No exercises added yet';
+  const open=solo.filter(x=>!r.done.includes(x.id)),next=open.find(x=>x.id===sel)||open[0];
+  $('cur').textContent=next?next.n:list.some(x=>!r.done.includes(x.id))?'Now do your circuit':list.length?'You completed today’s workout':rest?'Rest Day':'No exercises added yet';
   $('sets').textContent=next?next.s:'';
   $('done').hidden=!next;$('done').disabled=!ready;entry(next);
   $('done').onclick=()=>finish(next);
@@ -101,11 +109,11 @@ function fill(LIB,sid,box){
   const d=sel.value===''?null:+sel.value;
   $(box).textContent='';
   for(const g in LIB){
-    const sec=el('section',$(box));sec.dataset.group=g;el('h2',sec,g);const u=el('ul',sec);
+    const sec=el('section',$(box));el('h2',sec,g);const u=el('ul',sec);
     LIB[g].forEach(([n,s])=>{
       const li=el('li',u);el('span',li,n);
       const has=d!==null&&forDay(d).some(x=>x.n===n),b=el('button',li,has?'Added':'Add');
-      b.disabled=!ready||d===null||has;b.dataset.added=has?'1':'';
+      b.disabled=!ready||d===null||has;
       b.onclick=()=>ask(n,s,d);
     });
   }
@@ -205,7 +213,7 @@ function finish(x){
   if(!ok(v[0])||(w&&!ok(v[1]))){$('need').textContent='Enter your '+(unitOf(x)==='reps'?'reps':'time')+(w?' and weight':'')+' for this set.';return}
   const sets=[...doneSets(x),{r:+v[0],kg:w?+v[1]:0}],k=key(new Date());
   if((S.part||{}).day!==k)S.part={day:k,sets:{}};
-  delete draft[x.id];sel=x.id;T=null;sound();if(Number(rest.value)>0)run(Math.min(600,Number(rest.value)),true,x);
+  delete draft[x.id];sel=x.id;T=null;sound();const wait=x.rest??Number(rest.value);if(wait>0)run(Math.min(600,wait),true,x);
   if(sets.length<nSets(x)){S.part.sets[x.id]=sets;save();render();return}
   delete S.part.sets[x.id];sel=null;
   const r=rec();commit([...r.done,x.id],{...r.data,[x.id]:{n:x.n,w,u:unitOf(x),sets}});
@@ -254,15 +262,32 @@ setInterval(()=>{
 $('goAm').onclick=()=>{sess='am';dayPanel()};
 $('goPm').onclick=()=>{sess='pm';dayPanel()};
 $('sessBack').onclick=()=>{sess=null;dayPanel()};
+// زرار Rest: وقت راحة خاص بكل تمرين بين المجاميع
+function restBtn(li,x){
+  const b=el('button',li,x.rest==null?'Rest':'Rest '+x.rest+'s');b.className='x';b.disabled=!ready;
+  b.onclick=()=>{
+    const v=prompt('Rest between sets in seconds (0 = no rest, empty = default)',x.rest??rest.value);
+    if(v===null)return;
+    const n=v.trim()===''?null:Number(v);
+    if(n!==null&&!(Number.isInteger(n)&&n>=0&&n<=600)){toast('Enter a number from 0 to 600.','error');return}
+    S.ex=S.ex.map(i=>{if(i.id!==x.id)return i;const c={...i};if(n===null)delete c.rest;else c.rest=n;return c});
+    save();render();dayPanel();
+  };
+}
 function dayPanel(){
   $('dayBox').hidden=open_===null;if(open_===null)return;
   const d=open_,u=$('dayList'),s=$('daySel');u.textContent=s.textContent='';
   $('dayT').textContent=N[d]+(sess?sess==='am'?' : Morning':' : Evening':'');
   $('sessPick').hidden=!!sess;$('sessBox').hidden=!sess;if(!sess)return;$('alTime').value=(S.alarms||{})[sess]||'';
-  forDay(d).filter(x=>sessOf(x)===sess).forEach(x=>{
+  forDay(d).filter(x=>sessOf(x)===sess&&!inCircuit(x,d)).forEach(x=>{
     const li=el('li',u);el('span',li,x.n+(x.s?' ('+x.s+')':'')+(x.d==null?' - Every day':''));
+    restBtn(li,x);
     const e=el('button',li,'Edit');e.className='x';e.onclick=()=>ask(x.n,x.s||'',d,isW(x),x);
     const k=el('button',li,'Delete');k.className='x';k.onclick=()=>{S.ex=S.ex.filter(i=>i.id!==x.id);change()};
+  });
+  dayCircuits(d).forEach(c=>{
+    const xs=forDay(d).filter(x=>c.ids.includes(x.id)&&sessOf(x)===sess);
+    if(xs.length)el('li',u,'🔁 '+c.name+': '+xs.map(x=>x.n).join(', '));
   });
   if(!u.firstChild)el('li',u,'No exercises for this day yet.');
   el('option',s,'+ Add an exercise…').value='';
@@ -374,14 +399,14 @@ function filterLib(){
   const box=['lib','libI','libM','libC'].map(i=>document.getElementById(i)).find(Boolean);
   const cat=document.getElementById('cat'),stat=document.getElementById('stat');
   const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'');
-  if(cat.options.length<2)box.querySelectorAll('section').forEach(x=>el('option',cat,x.dataset.group).value=x.dataset.group);
+  if(cat.options.length<2)box.querySelectorAll('h2').forEach(h=>el('option',cat,h.textContent).value=h.textContent);
   const words=norm(q.value).split(' ').filter(Boolean);
   let total=0;
   box.querySelectorAll('section').forEach(sec=>{
-    const group=sec.dataset.group;let shown=0;
+    const group=sec.querySelector('h2').textContent;let shown=0;
     sec.querySelectorAll('li').forEach(li=>{
-      const text=norm(li.querySelector('span').textContent+' '+group+' '+window.tr(group)).replace(/ /g,'');
-      const added=li.querySelector('button').dataset.added==='1';
+      const text=norm(li.querySelector('span').textContent+' '+group).replace(/ /g,'');
+      const added=li.querySelector('button').textContent==='Added';
       const ok=words.every(w=>text.includes(w))&&(!stat.value||(stat.value==='added')===added);
       li.hidden=!ok;if(ok)shown++;
     });

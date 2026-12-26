@@ -438,17 +438,3 @@ main #circ { grid-area: circ; }
 .circ-scroll .circ-day { color: var(--gold); margin: 8px 0 0; font-size: 13px; }
 .circ-ov ul { text-align: start; }
 @media (max-width: 500px) { .circ-scroll label { flex-direction: row; align-items: center; gap: 10px; } }
-.circ-order li { flex-wrap: wrap; }
-.circ-mode { display: flex; gap: 8px; flex-basis: 100%; }
-.win .circ-mode select { flex: 1; width: auto; }
-.win .circ-mode input { width: 90px; }
-.circ-count { display: flex; justify-content: center; align-items: center; gap: 8px; }
-.win .circ-count input { width: 100px; text-align: center; font-size: 24px; }
-.circ-count button { font-size: 22px; min-width: 52px; }
-
-/* ============ Arabic (right to left) ============ */
-[dir=rtl] main, [dir=rtl] section { direction: rtl !important; }
-[dir=rtl] button.dayb { text-align: start; }
-[dir=rtl] .scroll, [dir=rtl] #map { direction: ltr; }
-[dir=rtl] li span, [dir=rtl] li label > span { unicode-bidi: plaintext; text-align: right; }
-[dir=rtl] h1, [dir=rtl] .win h2 { letter-spacing: 0; }
