@@ -1,5 +1,5 @@
 const ghosts={};
-const $=id=>document.getElementById(id)||ghosts[id]||(ghosts[id]=(()=>{const e=document.createElement(/^day(I|M|C|Sel)?$/.test(id)?'select':'div');if(id==='bar')e.appendChild(document.createElement('div'));return e})());
+const $=id=>document.getElementById(id)||ghosts[id]||(ghosts[id]=(()=>{const e=document.createElement(/^day(I|M|C|S|F|Sel)?$/.test(id)?'select':'div');if(id==='bar')e.appendChild(document.createElement('div'));return e})());
 document.body.insertAdjacentHTML('beforeend',`<div id="dayBox" hidden><section style="direction:ltr" role="dialog" aria-modal="true" aria-labelledby="dayT">
 <h2 id="dayT"></h2><div id="sessPick"><button type="button" class="dayb" id="goAm">☀️ Morning Training</button><button type="button" class="dayb" id="goPm">🌙 Evening Training</button></div>\n<div id="sessBox"><button type="button" class="x" id="sessBack">Back</button><label>Alarm time <input type="time" id="alTime"></label> <button type="button" class="x" id="alCal">Add to phone calendar</button><p class="hint">This alarm works while the site is open. When it is closed, use the calendar.</p><ul id="dayList"></ul>
 <select id="daySel" aria-label="Add an exercise"></select>
@@ -8,7 +8,7 @@ document.body.insertAdjacentHTML('beforeend',`<div id="dayBox" hidden><section s
 <div id="sys" hidden><div class="win" role="dialog" aria-modal="true" aria-labelledby="sysT">
 <h2 id="sysT">! SYSTEM</h2><p id="sysQ"></p>
 <label id="nameRow">Exercise <input id="customName" maxlength="70"></label>
-<label>Session <select id="customSess"><option value="am">Morning</option><option value="pm">Evening</option></select></label>\n<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
+<label>Session <select id="customSess"><option value="am">Morning</option><option value="pm">Evening</option></select></label>\n<label id="distRow" hidden>Distance (m) <input id="customDist" type="number" min="1" max="10000" inputmode="decimal"></label>\n<label>Sets <input id="customSets" type="number" min="1" max="20" inputmode="numeric"></label>
 <label>Type <select id="customUnit"><option value="reps">Reps</option><option value="time">Time</option></select></label>
 <label id="wRow">Uses weight <input id="customW" type="checkbox"></label>
 <p id="customMsg" class="hint" aria-live="polite"></p>
@@ -101,7 +101,7 @@ const LIB={
 'Explosive Pull':[['Explosive Pull-Up','4 sets × 3–5 reps'],['Chest-to-Bar Pull-Up','4 sets × 3–6 reps'],['High Pull-Up','4 sets × 3–5 reps'],['Muscle-Up','4 sets × 1–3 reps'],['Kipping Pull-Up','reps'],['Muscle-Up Negative','reps'],['Ring Muscle-Up','reps'],['Clapping Pull-Up','reps']],
 'Explosive Lower Body':[['Broad Jump','4 sets × 4–6 reps'],['Box Jump','4 sets × 4–6 reps'],['Tuck Jump','3 sets × 6–8 reps'],['Jump Lunge','3 sets × 6–8 each leg'],['Skater Jump','3 sets × 8 each side'],['Pogo Jumps','3 sets × 15–20 reps'],['Single-Leg Broad Jump','3 sets × 3–5 each leg'],['Squat Thrust','reps'],['Star Jump','reps'],['Depth Jump','reps'],['Split Jump','reps'],['Lateral Bound','reps']],
 'Skills & Progressions':[['Crow Pose','3 sets × 15–30 seconds'],['Wall Walk','3 sets × 3–5 reps'],['Handstand Shoulder Tap','3 sets × 4–8 each side'],['Advanced Tuck Planche','4 sets × 5–10 seconds'],['Advanced Tuck Front Lever','4 sets × 5–10 seconds'],['Skin the Cat','3 sets × 3–5 reps'],['Human Flag Progression','3 sets × 5–10 seconds each side']]};
-function cali(){fill(LIB,'day','lib');fill(IRON,'dayI','libI');fill(MARTIAL,'dayM','libM');fill(CARDIO,'dayC','libC');filterLib()}
+function cali(){fill(LIB,'day','lib');fill(IRON,'dayI','libI');fill(MARTIAL,'dayM','libM');fill(CARDIO,'dayC','libC');fill(FLEX,'dayF','libF');filterLib()}
 function fill(LIB,sid,box){
   const sel=$(sid),old=sel.value;sel.textContent='';
   ORD.filter(training).forEach(d=>el('option',sel,N[d]).value=d);
@@ -118,8 +118,8 @@ function fill(LIB,sid,box){
     });
   }
 }
-$('day').onchange=$('dayI').onchange=$('dayM').onchange=$('dayC').onchange=cali;
-for(const k of ['M','C'])$('add'+k).onclick=()=>{if(ready)ask('',k==='M'?'seconds':'',$('day'+k).value===''?null:+$('day'+k).value,false,null,k==='M')};
+$('day').onchange=$('dayI').onchange=$('dayM').onchange=$('dayC').onchange=$('dayS').onchange=$('dayF').onchange=cali;
+for(const k of ['M','C','S','F'])$('add'+k).onclick=()=>{if(ready)ask('',k==='M'||k==='F'?'seconds':'',$('day'+k).value===''?null:+$('day'+k).value,false,null,k==='M')};
 const IRON={
 Chest:'Barbell Bench Press,Incline Barbell Press,Decline Barbell Press,Dumbbell Bench Press,Incline Dumbbell Press,Dumbbell Fly,Cable Crossover,Pec Deck,Machine Chest Press,Smith Machine Press,Dumbbell Pullover,Incline Dumbbell Fly,Decline Dumbbell Press,Decline Dumbbell Fly,Floor Press,Board Press,Wide-Grip Bench Press,Low-to-High Cable Fly,High-to-Low Cable Fly,Seated Cable Fly,Svend Press,Incline Machine Press,Assisted Dip Machine,One-Arm Dumbbell Bench Press,One-Arm Cable Fly',
 Back:'Deadlift,Barbell Row,Dumbbell Row,T-Bar Row,Seated Cable Row,Lat Pulldown,Close-Grip Pulldown,Straight-Arm Pulldown,Machine Row,Rack Pull,Back Extension,One-Arm Dumbbell Row,One-Arm Cable Row,One-Arm Lat Pulldown,Wide-Grip Seated Row,Underhand Pulldown,Pendlay Row,Meadows Row,Chest-Supported Row,Seal Row,Smith Machine Row,Assisted Pull-Up Machine,Deficit Deadlift,Snatch-Grip Deadlift',
@@ -144,7 +144,7 @@ Judo:'Ukemi Breakfalls,Uchikomi,Grip Fighting,Randori',
 Wrestling:'Wrestling Stance and Motion,Sprawl,Penetration Step,Hand Fighting',
 MMA:'Ground and Pound,Wall Work,Light Sparring'};
 const CARDIO={
-Running:'Walking:m,Jogging:m,Running:m,Treadmill:m,Sprints:s,Hill Sprints:s,Stair Climbing:m',
+Running:'Walking:m,Jogging:m,Running:m,Treadmill:m,Stair Climbing:m',
 Machines:'Stationary Bike:m,Elliptical:m,Rowing Machine:m,Air Bike:m,Stair Machine:m',
 'Jump Rope':'Basic Jump Rope:m,Alternate Foot Step:m,Running Step:m,High Knee Skips:s,Side Swing:m,Criss-Cross,Double Unders,Triple Unders,Single-Leg Hops,Skier Hops:m,Bell Hops:m,Scissor Jumps:m,Jumping Jack Skips:m,Backward Skipping:m,Heel Taps:m,Toe Taps:m,Twister Jumps:m,Crossover Double Unders',
 HIIT:'Jumping Jacks,Burpees,High Knees:s,Butt Kicks:s,Battle Ropes:s',
@@ -152,12 +152,77 @@ Outdoor:'Cycling:m,Swimming:m,Hiking:m'};
 for(const g in MARTIAL)MARTIAL[g]=MARTIAL[g].split(',').map(n=>[n,/Shadow|Skip|Bag|Kata|Poomsae|Footwork|Sparring|Randori|Rolling/.test(n)?'minutes':'seconds']);
 const TIMED=new Set(Object.values(MARTIAL).flat().map(x=>x[0]));
 for(const L of [CARDIO])for(const g in L)L[g]=L[g].split(',').map(v=>{const [n,u]=v.split(':');return [n,u==='m'?'minutes':u==='s'?'seconds':'reps']});
+// الرشاقة والسبرنت / المرونة  (s = ثواني، من غير حرف = عدات)
+const SPEED={
+'Sprints':'Sprints:s,Standing Start Sprint:s,Crouch Start Sprint:s,Three-Point Start Sprint:s,Block Start Sprint:s,Acceleration Sprint:s,Flying Sprint:s,Build-Up Sprint:s,In-and-Out Sprint:s,Tempo Sprint:s,Interval Sprint:s,Repeated Sprint:s,Hill Sprints:s,Downhill Sprint:s,Stair Sprint:s,Sand Sprint:s,Curve Sprint:s,Backward Sprint:s,Treadmill Sprint:s,Resisted Sprint:s,Sled Sprint:s,Parachute Sprint:s,Assisted Sprint:s,Shuttle Run:s',
+'Agility Ladder':'Ladder Two Feet In,Ladder Icky Shuffle,Ladder In and Out,Ladder Lateral Run,Ladder Carioca',
+'Cone Drills':'T-Drill,Pro Agility 5-10-5,Illinois Agility Run,L-Drill,Zig-Zag Cuts,Box Drill',
+'Reaction & Footwork':'Lateral Shuffle:s,Carioca:s,Quick Feet:s,Dot Drill:s,Reaction Sprint,Skater Jumps,Lateral Hurdle Hops'};
+const FLEX={
+'Warm-up Mobility':'Arm Circles:s,Leg Swings,Hip Circles,Cat-Cow,World’s Greatest Stretch,Inchworm,Thoracic Rotation',
+'Lower Body':'Hamstring Stretch:s,Quad Stretch:s,Hip Flexor Stretch:s,Pigeon Pose:s,Butterfly Stretch:s,Calf Stretch:s,Deep Squat Hold:s,Figure-Four Stretch:s',
+'Upper Body':'Doorway Chest Stretch:s,Cross-Body Shoulder Stretch:s,Overhead Triceps Stretch:s,Lat Stretch:s,Wrist Stretch:s,Child’s Pose:s',
+'Splits & Back':'Front Splits:s,Middle Splits:s,Cobra Stretch:s,Bridge Hold:s,Pancake Stretch:s'};
+for(const L of [SPEED,FLEX])for(const g in L)L[g]=L[g].split(',').map(v=>{const [n,u]=v.split(':');return [n,u==='s'?'seconds':'reps']});
+Object.assign(CARDIO,SPEED);
+// تمارين إضافية لكل قسم (:s ثواني، :m دقايق، من غير حرف = عدات) والمكرر بيتساب
+for(const [L,more] of [[LIB,{
+'Weighted Calisthenics':'Weighted Chin-Up,Weighted Muscle-Up,Weighted Pistol Squat',
+'Push Strength':'Diamond Push-Up,Decline Push-Up,Hindu Push-Up,Pseudo Planche Push-Up,Ring Push-Up,Korean Dips',
+'Pull Strength':'Chin-Up,Wide-Grip Pull-Up,Commando Pull-Up,Ring Row,L-Sit Pull-Up',
+'Lower Body':'Cossack Squat,Sissy Squat,Nordic Curl,Shrimp Squat,Wall Sit:s,Curtsy Lunge',
+'Core & Static Holds':'Side Plank:s,Reverse Plank:s,Arch Hold:s,L-Sit:s',
+'Dynamic Core':'Toes-to-Bar,Hanging Knee Raise,Bicycle Crunch,Windshield Wiper',
+'Skills & Progressions':'Handstand Hold:s,Tuck Front Lever:s,Tuck Back Lever:s,Tuck Planche:s,Elbow Lever:s'}],
+[IRON,{
+Chest:'Svend Press,Single-Arm Cable Press',Back:'Kroc Row,Cable Pullover',Shoulders:'Z Press,Cuban Press,Plate Front Raise',
+Biceps:'Waiter Curl',Triceps:'Weighted Bench Dip',Forearms:'Suitcase Carry:s',Legs:'Trap Bar Squat,Walking Dumbbell Lunge',
+'Hamstrings & Glutes':'B-Stance Hip Thrust,Deficit Deadlift',Core:'Pallof Press,Cable Dead Bug','Power & Olympic':'Kettlebell High Pull,Dumbbell Snatch'}],
+[MARTIAL,{
+'Boxing Basics':'Body Jab,Overhand,Bob and Weave:s,Pivot Drill:s','Bag Work':'Bag Body Shots:m,Bag Elbows:m',
+'Kickboxing & Muay Thai':'Switch Kick,Flying Knee',Karate:'Knife Hand Strike',Taekwondo:'Spinning Hook Kick',
+Judo:'Nage-Komi','Brazilian Jiu-Jitsu':'Hip Escape Drill,Guard Retention Drill,Armbar Drill',
+Wrestling:'Snap Down Drill,Stand-Up Drill',MMA:'Cage Drills,MMA Shadow Sparring:m'}],
+[CARDIO,{
+Sprints:'Falling Start Sprint:s,Rolling Start Sprint:s,Kneeling Start Sprint:s,Lying Start Sprint:s,Push-Up Start Sprint:s,Turn and Sprint:s,Backpedal to Sprint:s,Shuffle to Sprint:s,Zig-Zag Sprint:s,Change of Direction Sprint:s,Wicket Sprint:s,Overspeed Sprint:s,Speed Endurance Sprint:s,Pyramid Sprint:s,Ladder Sprint:s,Court Sprint:s,Uphill Stair Sprint:s,Grass Sprint:s,Bike Sprint:s,Rowing Sprint:s,Swimming Sprint:s',
+  Running:'Interval Running:m,Tempo Run:m,Long Slow Run:m',Machines:'Ski Erg:m,Curved Treadmill:m',
+HIIT:'Mountain Climbers:s,Squat Thrusts,Star Jumps,Sprawls,Bear Crawl:s',Outdoor:'Rucking:m,Brisk Walking:m',
+'Agility Ladder':'Ladder Single Foot Run,Ladder Hopscotch','Cone Drills':'5-10-15 Shuttle Drill,W-Drill'}],
+[FLEX,{
+'Warm-up Mobility':'Ankle Circles:s,Shoulder Dislocates,90/90 Hip Switches,Scapular Circles:s',
+'Lower Body':'Seated Forward Fold:s,Frog Stretch:s,Couch Stretch:s','Upper Body':'Neck Stretch:s,Thread the Needle:s',
+'Splits & Back':'Downward Dog:s,Supine Spinal Twist:s'}]]){
+  const have=new Set(Object.values(L).flat().map(x=>x[0]));
+  for(const g in more)for(const v of more[g].split(',')){
+    const [n,u]=v.split(':');if(!L[g]||have.has(n))continue;
+    have.add(n);L[g].push([n,u==='s'?'seconds':u==='m'?'minutes':'reps']);
+  }
+}
+// دريلات وتمارين زيادة
+for(const [L,more] of [[MARTIAL,{
+'Boxing Drills':'Fast Cross,Fast Jab-Cross,Fast Uppercuts,Fast Hooks,Fast 1-2-3,Corkscrew Punch,Double Jab,Triple Jab,Jab-Cross-Hook,Jab-Cross-Hook-Cross,Uppercut-Hook-Cross,Punch Outs,30-Second Burnout,Slip Rope Drill,Slip and Counter,Catch and Return,Parry Drill,Roll Under Drill,Pendulum Step,Angle Step Drill,Feint Drill,Mitt Work,Reflex Ball,Tennis Ball Reaction,Shadow Boxing with Weights,Defense Only Rounds',
+'Kick Drills':'Fast Teeps,Fast Low Kicks,Fast Roundhouse Kicks,Switch Knees,Skip Knees,Check Drill,Kick-Catch Counter,Punch-Kick Combo',
+'Grappling Drills':'Sprawl to Shot,Pummeling,Level Change Drill,Sit-Out Drill,Granby Roll,Forward Roll,Backward Roll,Triangle Drill,Guard Pass Drill,Sweep Drill'}],
+[LIB,{'Push Strength':'Clap Dips,Typewriter Push-Up,Sphinx Push-Up,Tiger Bend Push-Up','Pull Strength':'Towel Pull-Up,Typewriter Pull-Up,Skin the Cat','Lower Body':'Skater Squat,Reverse Nordic Curl,Frog Jump','Dynamic Core':'Flutter Kicks,Scissor Kicks,Heel Touches,Sit-Up'}],
+[IRON,{Chest:'Hex Press',Back:'Helms Row',Shoulders:'Bus Driver',Biceps:'21s Curl',Triceps:'Rolling Dumbbell Extension',Legs:'Cyclist Squat,Spanish Squat','Power & Olympic':'Kettlebell Thruster,Barbell Jump Squat'}],
+[CARDIO,{Machines:'Arm Bike:m,VersaClimber:m',HIIT:'Plank Jacks:s,Skater Hops:s,Shadow Sprawls:s,Box Step-Overs'}],
+[FLEX,{'Warm-up Mobility':'Wrist Circles:s,Neck Circles:s,Torso Twists:s','Lower Body':'Side Lunge Stretch:s,Lizard Stretch:s,Ankle Stretch:s'}]]){
+  const have=new Set(Object.values(L).flat().map(x=>x[0]));
+  for(const g in more)for(const v of more[g].split(',')){
+    const [n,u]=v.split(':');if(have.has(n))continue;
+    have.add(n);
+    (L[g]||=[]).push([n,L===MARTIAL?(/Burnout|Fast/.test(n)?'seconds':/Rounds|Mitt|Shadow/.test(n)?'minutes':'seconds'):u==='s'?'seconds':u==='m'?'minutes':'reps']);
+  }
+}
+for(const x of Object.values(MARTIAL).flat())TIMED.add(x[0]);
 const HEAVY=new Set([...Object.values(IRON).flat(),...LIB['Weighted Calisthenics']].map(x=>x[0]));
 const isW=x=>x.w??HEAVY.has(x.n);
 let sel=null,shown='';const draft={};
 const nSets=x=>Number(((x.s||'').match(/(\d+) sets/)||[])[1])||3;
 const unitOf=x=>/seconds|minutes|time/.test(x.s)?'seconds':'reps';
-const fmt=(r,u)=>u==='seconds'?Math.floor(r/60)+':'+String(r%60).padStart(2,'0'):r+' '+u;
+const fmt=(r,u)=>u==='seconds'?Math.floor(r/60)+':'+String(Math.floor(r%60)).padStart(2,'0')+(r%1?'.'+Math.round(r*10)%10:''):r+' '+u;
+const isSprint=x=>/sprint|shuttle/i.test(x.n)&&unitOf(x)==='seconds';
+const dist=s=>s.m?s.m+' m in ':'';
 const doneSets=x=>((S.part||{}).day===key(new Date())&&S.part.sets[x.id])||[];
 let cur=null,T=null,audio=null;
 const box=document.createElement('div');$('need').after(box);
@@ -166,7 +231,7 @@ clock.className='big';stop.className='x';rest.type='number';rest.min=0;rest.max=
 try{rest.value=localStorage.getItem('rest')??60}catch(e){rest.value=60}
 rest.onchange=()=>{try{localStorage.setItem('rest',rest.value)}catch(e){}};
 function paint(){
-  const n=T?(T.rest?Math.max(0,Math.ceil((T.end-Date.now())/1000)):Math.floor((Date.now()-T.start)/1000)):0;
+  const n=T?(T.rest?Math.max(0,Math.ceil((T.end-Date.now())/1000)):(T.x&&isSprint(T.x)?Math.floor((Date.now()-T.start)/100)/10:Math.floor((Date.now()-T.start)/1000))):0;
   const timed=!!cur&&unitOf(cur)==='seconds';
   box.hidden=!cur&&!T;clock.hidden=!T;stop.hidden=!T||!T.rest;
   go.hidden=!timed;go.textContent=T&&!T.rest?'Stop & Save':'Start Timer';
@@ -181,9 +246,10 @@ function run(sec,isRest,x){T={start:Date.now(),end:Date.now()+sec*1000,rest:isRe
 go.onclick=()=>{
   if(!ready||!cur)return;sound();
   if(T&&!T.rest){
-    const v=draft[cur.id]||=['',''];v[0]=String(Math.max(1,Math.round((Date.now()-T.start)/1000)));T=null;finish(cur);paint();return;
+    const v=draft[cur.id]||=['',''];const t=(Date.now()-T.start)/1000;v[0]=String(isSprint(cur)?Math.max(.1,Math.round(t*10)/10):Math.max(1,Math.round(t)));T=null;finish(cur);paint();return;
   }
   if(isW(cur)&&!(Number((draft[cur.id]||[])[1])>0)){$('need').textContent='Enter the weight before you start.';return}
+  if(isSprint(cur)){const m=Number((draft[cur.id]||[])[2]);if(!(m>0&&m<=10000)){$('need').textContent='Enter the distance in meters before you start.';return}}
   $('need').textContent='';run(0,false,cur);
 };
 stop.onclick=()=>{T=null;paint()};
@@ -194,24 +260,25 @@ setInterval(()=>{
 },250);
 function entry(x){
   cur=x||null;if(T&&!T.rest&&(!x||x.id!==T.x.id))T=null;queueMicrotask(paint);
-  const sig=x?[x.id,nSets(x),isW(x),ready,key(new Date()),JSON.stringify(doneSets(x))].join():'';
+  const sig=x?[x.id,nSets(x),isW(x),x.dist,ready,key(new Date()),JSON.stringify(doneSets(x))].join():'';
   if(sig===shown)return;shown=sig;$('entry').textContent='';$('need').textContent='';
   if(!x)return;
   const u=unitOf(x),past=doneSets(x),v=draft[x.id]||=['',''];
+  if(isSprint(x)&&!v[2]&&x.dist)v[2]=String(x.dist);
   const today=key(new Date()),prev=Object.keys(S.log).filter(d=>d<today).sort().reverse()
     .map(d=>[d,Object.values(S.log[d].data||{}).find(e=>e.n===x.n)]).find(p=>p[1]);
-  if(prev)el('p',$('entry'),'Last time ('+prev[0]+'): '+prev[1].sets.map(s=>fmt(s.r,prev[1].u||'reps')+(prev[1].w?' × '+s.kg+' kg':'')).join(', ')).className='hint';
-  past.forEach((s,i)=>el('p',$('entry'),'✓ Set '+(i+1)+': '+fmt(s.r,u)+(isW(x)?' × '+s.kg+' kg':'')));
+  if(prev)el('p',$('entry'),'Last time ('+prev[0]+'): '+prev[1].sets.map(s=>dist(s)+fmt(s.r,prev[1].u||'reps')+(prev[1].w?' × '+s.kg+' kg':'')).join(', ')).className='hint';
+  past.forEach((s,i)=>el('p',$('entry'),'✓ Set '+(i+1)+': '+dist(s)+fmt(s.r,u)+(isW(x)?' × '+s.kg+' kg':'')));
   const l=el('label',$('entry'),'Set '+(past.length+1)+' of '+nSets(x));
-  [['Reps',0],['kg',1]].filter(([,j])=>j?isW(x):u==='reps').forEach(([p,j])=>{
+  [['Reps',0],['kg',1],['Distance (m)',2]].filter(([,j])=>j===2?isSprint(x):j?isW(x):u==='reps').forEach(([p,j])=>{
     const c=el('input',l);c.type='number';c.min=0;c.step='any';c.inputMode='decimal';c.placeholder=p;c.setAttribute('aria-label',p);
-    c.value=v[j];c.disabled=!ready;c.oninput=()=>v[j]=c.value;
+    c.value=v[j]??'';c.disabled=!ready;c.oninput=()=>v[j]=c.value;
   });
 }
 function finish(x){
   const w=isW(x),v=draft[x.id]||['',''],ok=s=>Number(s)>0&&Number(s)<=1000;
   if(!ok(v[0])||(w&&!ok(v[1]))){$('need').textContent='Enter your '+(unitOf(x)==='reps'?'reps':'time')+(w?' and weight':'')+' for this set.';return}
-  const sets=[...doneSets(x),{r:+v[0],kg:w?+v[1]:0}],k=key(new Date());
+  const sets=[...doneSets(x),{r:+v[0],kg:w?+v[1]:0,...(isSprint(x)?{m:+v[2]}:{})}],k=key(new Date());
   if((S.part||{}).day!==k)S.part={day:k,sets:{}};
   delete draft[x.id];sel=x.id;T=null;sound();const wait=x.rest??Number(rest.value);if(wait>0)run(Math.min(600,wait),true,x);
   if(sets.length<nSets(x)){S.part.sets[x.id]=sets;save();render();return}
@@ -221,7 +288,7 @@ function finish(x){
 function progress(){
   const box=$('prog'),all=new Map();box.textContent='';
   Object.keys(S.log).sort().forEach(d=>Object.values(S.log[d].data||{}).forEach(e=>{
-    const u=e.u||'reps',val=s=>e.w?s.kg:s.r;
+    const sp=e.sets.some(s=>s.m),u=sp?'m/s':e.u||'reps',val=s=>sp?(s.m?+(s.m/s.r).toFixed(2):0):e.w?s.kg:s.r;
     const best=e.sets.reduce((a,b)=>val(b)>val(a)||(val(b)===val(a)&&b.r>a.r)?b:a),id=[e.n,e.w,u].join('|');
     if(!all.has(id))all.set(id,{n:e.n,w:e.w,u,days:new Map()});
     const days=all.get(id).days,old=days.get(d);if(!old||val(best)>val(old))days.set(d,best);
@@ -229,7 +296,7 @@ function progress(){
   el('h2',el('section',box),'Exercise Progress');
   if(!all.size)el('p',box.firstChild,'Finish an exercise to see your progress here.');
   for(const {n,w,u,days} of all.values()){
-    const p=[...days],nums=p.map(x=>w?x[1].kg:x[1].r),sec=el('section',box),unit=w?'kg':u;
+    const p=[...days],nums=p.map(x=>u==='m/s'?+(x[1].m/x[1].r).toFixed(2):w?x[1].kg:x[1].r),sec=el('section',box),unit=w?'kg':u;
     const show=v=>w||u!=='seconds'?v:fmt(v,u),diff=+(nums.at(-1)-nums[0]).toFixed(2),max=Math.max(...nums),min=Math.min(...nums);
     el('h2',sec,n);
     el('p',sec,'Start: '+show(nums[0])+' | Latest: '+show(nums.at(-1))+' | Best: '+show(max)+' | Change: '+(diff>0?'+':'')+diff+' ('+unit+')');
@@ -237,7 +304,7 @@ function progress(){
       const q=nums.map((k,i)=>(5+i*290/(nums.length-1))+','+(max===min?45:80-(k-min)/(max-min)*70)).join(' ');
       sec.insertAdjacentHTML('beforeend','<svg viewBox="0 0 300 90" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="#FFD700" stroke-width="2" points="'+q+'"/></svg>');
     }
-    const list=el('ul',sec);p.slice(-8).reverse().forEach(([d,s])=>el('li',list,d+': '+(w?s.kg+' kg × ':'')+fmt(s.r,u)));
+    const list=el('ul',sec);p.slice(-8).reverse().forEach(([d,s])=>el('li',list,d+': '+(w?s.kg+' kg × ':'')+(u==='m/s'?dist(s)+fmt(s.r,'seconds'):fmt(s.r,u))));
   }
 }
 let open_=null,sess=null;
@@ -291,7 +358,7 @@ function dayPanel(){
   });
   if(!u.firstChild)el('li',u,'No exercises for this day yet.');
   el('option',s,'+ Add an exercise…').value='';
-  for(const [g,items] of [...Object.entries(IRON),...Object.entries(LIB),...Object.entries(MARTIAL),...Object.entries(CARDIO)]){
+  for(const [g,items] of [...Object.entries(IRON),...Object.entries(LIB),...Object.entries(MARTIAL),...Object.entries(CARDIO),...Object.entries(FLEX)]){
     const o=el('optgroup',s);o.label=g;
     items.forEach(([n,t])=>el('option',o,n).value=JSON.stringify([n,t]));
   }
@@ -300,6 +367,10 @@ $('daySel').onchange=()=>{const v=$('daySel').value;$('daySel').value='';if(v){c
 $('dayCustom').onclick=()=>ask('','',open_);
 $('dayClose').onclick=()=>{open_=null;dayPanel()};
 let pick=null;
+// خانة المسافة بتظهر لأي نوع سبرنت
+function distToggle(){$('distRow').hidden=!(/sprint|shuttle/i.test(pick?.name||$('customName').value)&&$('customUnit').value==='time')}
+$('customName').oninput=()=>{if(/sprint|shuttle/i.test($('customName').value))$('customUnit').value='time';distToggle()};
+$('customUnit').onchange=distToggle;
 function ask(name,s,d,w=false,old=null,timeOnly=false){
   const time=timeOnly||TIMED.has(name)||!!old?.t;
   if(d===null){$('msg').textContent='Choose a training day first.';return}
@@ -314,6 +385,7 @@ function ask(name,s,d,w=false,old=null,timeOnly=false){
   $('customSets').parentNode.firstChild.textContent=time?'Rounds ':'Sets ';
     if(time){$('wRow').hidden=true;$('customW').checked=false;$('sysQ').textContent=(name?name+': ':'Name your exercise. ')+'choose your rounds.'}
   $('customSess').value=old?sessOf(old):(open_!==null&&sess)||'am';
+  $('customDist').value=old?.dist??'';distToggle();
   $('sys').hidden=false;$(name?'customSets':'customName').focus();
 }
 const shut=()=>$('sys').hidden=true;
@@ -325,10 +397,14 @@ $('ok').onclick=()=>{
   const good=(v,m)=>Number.isInteger(v)&&v>=1&&v<=m;
   if(!n||!good(sets,20)){$('customMsg').textContent=!n?'Enter an exercise name.':'Enter sets (1–20).';return}
   const s=sets+' sets, '+$('customUnit').value+(pick.side?' '+pick.side:'');
-  if(pick.old)S.ex=S.ex.map(x=>x.id===pick.old.id?{...x,s,p:$('customSess').value}:x);
+  let dist;if(!$('distRow').hidden&&$('customDist').value!==''){
+    dist=Number($('customDist').value);
+    if(!(dist>0&&dist<=10000)){$('customMsg').textContent='Enter a distance from 1 to 10000 meters.';return}
+  }
+  if(pick.old)S.ex=S.ex.map(x=>x.id===pick.old.id?{...x,s,p:$('customSess').value,dist}:x);
   else{
     if(S.days&&!S.days.includes(pick.d))S.days=[...S.days,pick.d];
-    S.ex.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,s,d:pick.d,p:$('customSess').value,t:pick.time,w:pick.name?HEAVY.has(n):$('customW').checked});
+    S.ex.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),n,s,d:pick.d,p:$('customSess').value,t:pick.time,w:pick.name?HEAVY.has(n):$('customW').checked,...(dist?{dist}:{})});
   }
   shut();change();
 };
@@ -396,7 +472,7 @@ mode.onclick=()=>theme(document.documentElement.dataset.theme==='light'?'dark':'
 // ===== Search and filter =====
 function filterLib(){
   const q=document.getElementById('q');if(!q)return;
-  const box=['lib','libI','libM','libC'].map(i=>document.getElementById(i)).find(Boolean);
+  const box=['lib','libI','libM','libC','libS','libF'].map(i=>document.getElementById(i)).find(Boolean);
   const cat=document.getElementById('cat'),stat=document.getElementById('stat');
   const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N} ]/gu,'');
   if(cat.options.length<2)box.querySelectorAll('h2').forEach(h=>el('option',cat,h.textContent).value=h.textContent);

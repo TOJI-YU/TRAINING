@@ -10,6 +10,14 @@ Plan Name=اسم الخطة|Enter plan name=اكتب اسم الخطة|Training 
 Appearance=المظهر|Theme=الثيم|Choose dark or light mode.=اختار الداكن أو المنور.|Dark=داكن|Light=منور|Data=البيانات|Storage=التخزين|Export backup=تصدير نسخة|Export=تصدير|Import backup=استيراد نسخة|Import=استيراد|Danger zone=منطقة الخطر|Reset all data=مسح كل البيانات|This cannot be undone.=مينفعش ترجع فيه.|Reminders=التذكيرات|Notifications=الإشعارات|Enable=تفعيل|Calendar reminder=تذكير التقويم|Add to calendar=أضف للتقويم|Sound on timer end=صوت آخر المؤقت
 Email=الإيميل|Password (6+ characters)=كلمة السر (٦ على الأقل)|Sign in=تسجيل الدخول|Create account=إنشاء حساب|My Profile=ملفي|Height (cm)=الطول (سم)|Sign out=تسجيل الخروج
 Search exercises=ابحث عن تمرين|All categories=كل الأقسام|All exercises=كل التمارين|Added to this day=مضاف لليوم|Not added yet=لسه مش مضاف|Add to day:=ضيف ليوم:|Calisthenics Exercises=تمارين وزن الجسم|Weight Training=تمارين الحديد|Monthly Summary=ملخص الشهر|SYSTEM=تنبيه
+Enter a distance from 1 to 10000 meters.=اكتب مسافة من ١ لـ ١٠٠٠٠ متر.
+Distance (m)=المسافة (متر)
+Start Timer=ابدأ المؤقت
+Enter the distance in meters before you start.=اكتب المسافة بالمتر قبل ما تبدأ.
+Agility & Sprint=رشاقة وسبرنت
+Flexibility=المرونة
+Warm up well before sprinting. Choose an exercise, then set your sets and reps or time.=سخّن كويس قبل السبرنت. اختار تمرين وحدد المجاميع والعدات أو الوقت.
+Stretch gently, never into pain. Choose an exercise, then set your sets and time or reps.=اعمل الإطالة بهدوء ومن غير ألم. اختار تمرين وحدد المجاميع والوقت أو العدات.
 Your data is saved on this device only.=بياناتك محفوظة على الجهاز ده بس.
 Add exercises from the Calisthenics page.=ضيف تمارين من صفحة وزن الجسم.
 Pick some of your exercises and do them back to back.=اختار كام تمرين واعملهم ورا بعض.

@@ -17,7 +17,7 @@ finish=function(x){
   const best=Math.max(0,...old.concat(before).map(val));
   baseFinish(x);
   const after=doneSets(x).length?doneSets(x):(rec().data||{})[x.id]?.sets||[];
-  if(after.length>before.length&&best>0&&val(after.at(-1))>best)
+  if(!isSprint(x)&&after.length>before.length&&best>0&&val(after.at(-1))>best)
     sysMsg('NEW RECORD',[x.n,isW(x)?val(after.at(-1))+' kg':fmt(val(after.at(-1)),unitOf(x)),'Previous best: '+(isW(x)?best+' kg':fmt(best,unitOf(x)))]);
 };
 

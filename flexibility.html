@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flexibility | Workout</title>
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#0a0a0a">
+</head>
+<body>
+<h1 id="ttl">Workout</h1>
+<nav><a href="index.html">Progress</a><a href="plan.html">My Plan</a><a href="calisthenics.html">Calisthenics</a><a href="weights.html">Weights</a><a href="martial-arts.html">Martial Arts</a><a href="cardio.html">Cardio</a><a href="flexibility.html" class="on">Flexibility</a><a href="exercise-progress.html">Exercise Progress</a><a href="ready-body.html">Ready Plans: Bodyweight</a><a href="ready-weights.html">Ready Plans: Weights</a><a href="settings.html">Settings</a><a href="account.html">Account</a></nav>
+<p id="msg">Loading your data…</p>
+<div id="cardio">
+<section><h2>Flexibility</h2><label>Add to day: <select id="dayF"></select></label><p class="hint">Stretch gently, never into pain. Choose an exercise, then set your sets and time or reps.</p>
+<div class="filters">
+<input type="search" id="q" placeholder="Search exercises" aria-label="Search exercises">
+<select id="cat" aria-label="Filter by category"><option value="">All categories</option></select>
+<select id="stat" aria-label="Filter by status"><option value="">All exercises</option><option value="added">Added to this day</option><option value="new">Not added yet</option></select>
+</div>
+<p id="none" class="hint" hidden>No exercises match. Try another word or filter.</p></section>
+<button id="addF" type="button">+ Add Custom Exercise</button>
+<div id="libF" style="display:grid;gap:14px"></div>
+</div>
+<script src="app.js"></script>
+<script src="extra.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="lang.js"></script>
+</body>
+</html>
