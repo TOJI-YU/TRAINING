@@ -78,6 +78,9 @@
     const creds = () => ({ email: $id('email').value.trim(), password: $id('password').value });
     async function enter(u) { user = u; await show(); await sync(); }
     $id('signUp').onclick = async () => {
+      const c = creds();
+      if (!c.email.includes('@')) return say('Enter a valid email address.');
+      if (c.password.length < 6) return say('Password must be at least 6 characters.');
       const { data, error } = await db.auth.signUp({ ...creds(), options: { emailRedirectTo: location.href } });
       if (error) return say(error.message);
       if (data.session) enter(data.user); else say('Check your email to confirm, then sign in.');

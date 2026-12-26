@@ -75,6 +75,10 @@ function build(old){
   }
   showOrder();
   const rounds=field('Rounds','number',old?.rounds??3,1,20);
+  const mode=el('select',el('label',w,'Count by'));
+  [['auto','Each exercise as it is'],['reps','Reps'],['time','Time']].forEach(([v,t])=>{el('option',mode,t).value=v});
+  mode.value=old?.mode||'auto';
+  const target=field('Target reps (for Reps)','number',old?.reps??10,1,100);
   const work=field('Work time for timed exercises (sec)','number',old?.work??30,5,3600);
   const restEx=field('Rest between exercises (sec)','number',old?.restEx??15,0,600);
   const restR=field('Rest between rounds (sec)','number',old?.restRound??90,0,600);
@@ -85,7 +89,7 @@ function build(old){
     const num=(i,min,max)=>Math.min(max,Math.max(min,Math.round(Number(i.value)||0)));
     if(chosen.length<2){msg.textContent='Choose at least 2 exercises.';return}
     const c={id:old?.id||'c'+Date.now().toString(36),day:Number(daySel.value),name:name.value.trim()||'Circuit',ids:chosen,
-      rounds:num(rounds,1,20),work:num(work,5,3600),restEx:num(restEx,0,600),restRound:num(restR,0,600)};
+      rounds:num(rounds,1,20),work:num(work,5,3600),restEx:num(restEx,0,600),restRound:num(restR,0,600),mode:mode.value,reps:num(target,1,100)};
     S.circuits=old?list().map(i=>i.id===old.id?c:i):[...list(),c];
     o.remove();save();render();
   };
@@ -125,14 +129,16 @@ function run(c){
     }
     return '';
   }
+  const unitFor=x=>c.mode==='reps'?'reps':c.mode==='time'?'seconds':unitOf(x);
   function step(){
     stopClock();body.textContent='';
-    const {x,r,i}=steps[at],u=unitOf(x),wt=isW(x),prev=last[x.id];
+    const {x,r,i}=steps[at],u=unitFor(x),wt=isW(x),prev=last[x.id];
     el('p',body,'Round '+r+' of '+c.rounds+', exercise '+(i+1)+' of '+xs.length).className='hint';
     el('p',body,x.n).className='big';
     const num=label=>{const n=el('input',el('label',body,label));n.type='number';n.min=0;n.step='any';n.inputMode='decimal';return n};
     const reps=u==='reps'?num('Reps'):null,kg=wt?num('Weight (kg)'):null;
-    if(reps)reps.value=prev?.r??'';
+    if(reps)reps.value=prev?.r??(c.mode==='reps'?c.reps:'');
+    if(reps&&c.mode==='reps')el('p',body,'Target: '+c.reps+' reps').className='hint';
     if(kg)kg.value=prev?.kg??previousKg(x);
     const clock=reps?null:el('p',body,'');
     const msg=el('p',body,'');msg.className='hint';msg.setAttribute('aria-live','polite');
@@ -162,7 +168,7 @@ function run(c){
     for(const x of xs){
       const mine=done[x.id];if(!mine)continue;
       sets+=mine.length;
-      data[x.id]={n:x.n,w:isW(x),u:unitOf(x),sets:[...(data[x.id]?.sets||[]),...mine]};
+      data[x.id]={n:x.n,w:isW(x),u:unitFor(x),sets:[...(data[x.id]?.sets||[]),...mine]};
       // ticked for today only when every round was completed
       if(mine.length>=c.rounds&&!marked.includes(x.id))marked.push(x.id);
     }
